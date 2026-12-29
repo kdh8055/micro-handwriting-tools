@@ -639,12 +639,32 @@
 
     const pc = renderedPages.length;
     const pills = $('#pagePills');
-    if (pc > 1) {
+    const compactNav = $('#pageNavCompact');
+    const selJump = $('#selPageJump');
+    const useCompact = pc >= 6 || (window.innerWidth <= 1140 && pc >= 4);
+    if (pc > 1 && !useCompact) {
+      if (compactNav) compactNav.hidden = true;
+      pills.hidden = false;
       pills.innerHTML = renderedPages.map((_, idx) =>
         `<button type="button" class="page-pill ${idx === state.activePageIndex ? 'active' : ''}" data-page="${idx}">P${idx + 1}</button>`
       ).join('');
+    } else if (pc > 1 && useCompact && compactNav && selJump) {
+      pills.innerHTML = '';
+      pills.hidden = true;
+      compactNav.hidden = false;
+      selJump.innerHTML = renderedPages.map((_, idx) =>
+        `<option value="${idx}">P${idx + 1} / ${pc}</option>`
+      ).join('');
+      const act = Math.min(state.activePageIndex, pc - 1);
+      selJump.value = String(act);
+      const prevBtn = $('#btnPagePrev');
+      const nextBtn = $('#btnPageNext');
+      if (prevBtn) prevBtn.disabled = act <= 0;
+      if (nextBtn) nextBtn.disabled = act >= pc - 1;
     } else {
       pills.innerHTML = '';
+      pills.hidden = true;
+      if (compactNav) compactNav.hidden = true;
     }
 
     MicroShell.refreshPages();
@@ -1155,6 +1175,26 @@
     // Fonts Modal
     $('#btnOpenFonts').addEventListener('click', () => { populateFontsModal(); MicroShell.openModal('fontsModal'); });
     $('#btnOpenFontsFromDl').addEventListener('click', () => { populateFontsModal(); MicroShell.openModal('fontsModal'); });
+
+    // Compact Page Navigator (6+ pages or tablet 4+ pages)
+    const btnPrev = $('#btnPagePrev');
+    const btnNext = $('#btnPageNext');
+    const selJump = $('#selPageJump');
+    if (btnPrev) btnPrev.addEventListener('click', () => {
+      const cur = MicroShell.state.activePage || 0;
+      if (cur > 0) MicroShell.scrollToPage(cur - 1);
+    });
+    if (btnNext) btnNext.addEventListener('click', () => {
+      const cur = MicroShell.state.activePage || 0;
+      if (cur < renderedPages.length - 1) MicroShell.scrollToPage(cur + 1);
+    });
+    if (selJump) selJump.addEventListener('change', () => {
+      const idx = parseInt(selJump.value, 10);
+      if (Number.isFinite(idx)) MicroShell.scrollToPage(idx);
+    });
+    window.addEventListener('resize', () => {
+      if (renderedPages.length >= 4) renderWorkspace(false);
+    }, { passive: true });
   }
 
   // Boot via MicroShell (UI v2.1)
@@ -1196,6 +1236,12 @@
       onActivePageChange: (idx, total) => {
         state.activePageIndex = idx;
         updatePageInfoText(idx, total);
+        const selJump = $('#selPageJump');
+        const btnPrev = $('#btnPagePrev');
+        const btnNext = $('#btnPageNext');
+        if (selJump) selJump.value = String(idx);
+        if (btnPrev) btnPrev.disabled = idx <= 0;
+        if (btnNext) btnNext.disabled = idx >= total - 1;
       },
       onPreviewOpen: () => {
         if (MicroShell.state.zoomMode === 'fit') {

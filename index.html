@@ -12,9 +12,9 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@400;600&family=Edu+NSW+ACT+Foundation:wght@400;500&family=Gowun+Batang:wght@400;700&family=Inter:wght@400;500;600;700;800&family=Klee+One:wght@400;600&family=Noto+Sans+JP:wght@400;500;700&family=Noto+Sans+KR:wght@400;500;700&family=Noto+Sans+SC:wght@400;500;700&family=Noto+Sans:wght@400;500;600&family=Noto+Serif+JP:wght@400;500&family=Noto+Serif+KR:wght@400;500&family=Noto+Serif+SC:wght@400;500&family=Noto+Serif:wght@400;500&family=Playwrite+US+Trad:wght@300;400&display=swap" rel="stylesheet" />
 
-  <!-- Micro Studio UI v2.1 Core + Tool Styles -->
-  <link rel="stylesheet" href="css/micro-core.css" />
-  <link rel="stylesheet" href="css/tool.css" />
+  <!-- Micro Studio UI v2.8 Core + Tool Styles -->
+  <link rel="stylesheet" href="css/micro-core.css?v=2.8" />
+  <link rel="stylesheet" href="css/tool.css?v=2.8" />
 
   <!-- Export Libraries: jsPDF, opentype.js, JSZip -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" defer></script>
@@ -22,11 +22,11 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js" defer></script>
 
   <!-- App Scripts (ordered) -->
-  <script src="js/micro-shell.js" defer></script>
-  <script src="js/data.js" defer></script>
-  <script src="js/engine.js" defer></script>
-  <script src="js/export.js" defer></script>
-  <script src="js/app.js" defer></script>
+  <script src="js/micro-shell.js?v=2.8" defer></script>
+  <script src="js/data.js?v=2.8" defer></script>
+  <script src="js/engine.js?v=2.8" defer></script>
+  <script src="js/export.js?v=2.8" defer></script>
+  <script src="js/app.js?v=2.8" defer></script>
 </head>
 <body>
   <div class="app" id="appRoot" data-ui-mode="basic">
@@ -457,6 +457,11 @@
         <div class="toolbar-center">
           <span class="page-info" id="pageInfo">A4 Portrait · Page 1 / 1</span>
           <div class="page-pills" id="pagePills"></div>
+          <div class="page-nav-compact" id="pageNavCompact" hidden>
+            <button type="button" class="page-nav-btn" id="btnPagePrev" aria-label="Previous Page">‹</button>
+            <select class="page-jump-select" id="selPageJump" aria-label="Jump to Page"></select>
+            <button type="button" class="page-nav-btn" id="btnPageNext" aria-label="Next Page">›</button>
+          </div>
         </div>
 
         <div class="toolbar-right">
@@ -546,7 +551,7 @@
               <svg class="dl-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2.5v8"/><path d="M4.5 7.5 8 11l3.5-3.5"/><path d="M2.5 13.5h11"/></svg>
               <span id="lblDlSvgEditBtn">Download Editable SVG</span>
             </button>
-            <button type="button" class="btn" id="btnOpenFontsFromDl" data-i18n="btnGetFonts">Get Free Fonts</button>
+            <button type="button" class="btn" id="btnOpenFontsFromDl" data-i18n="btnGetFonts">Get Used Free Fonts</button>
           </div>
           <div class="status-note" id="svgEditStatus" style="display:none;"></div>
         </div>
