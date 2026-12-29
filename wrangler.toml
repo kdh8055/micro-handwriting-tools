@@ -1,0 +1,5 @@
+name = "micro-handwriting-tools"
+compatibility_date = "2026-12-29"
+
+[assets]
+directory = "./"
