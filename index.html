@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
+  <title>Micro Handwriting — Multilingual Handwriting &amp; Tracing Sheet Generator (PDF / JPG / SVG)</title>
+  <meta name="description" content="Free precision multilingual handwriting and letter tracing worksheet generator for English, Cursive, Numbers, Korean, Japanese, Chinese, Cyrillic, and Greek. Export PDF, JPG, and clean SVG." />
+  <!-- Google Search Console: paste verification meta tag below -->
+
+  <!-- Google Fonts: Multilingual Print, Textbook & Cursive -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@400;600&family=Edu+NSW+ACT+Foundation:wght@400;500&family=Gowun+Batang:wght@400;700&family=Inter:wght@400;500;600;700&family=Klee+One:wght@400;600&family=Noto+Sans+JP:wght@400;500&family=Noto+Sans+KR:wght@400;500&family=Noto+Sans+SC:wght@400;500&family=Noto+Sans:wght@400;500;600&family=Noto+Serif+JP:wght@400;500&family=Noto+Serif+KR:wght@400;500&family=Noto+Serif+SC:wght@400;500&family=Noto+Serif:wght@400;500&family=Playwrite+US+Trad:wght@300;400&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="css/style.css" />
+
+  <!-- Export Libraries: jsPDF, opentype.js, JSZip -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" defer></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/opentype.js/1.3.4/opentype.min.js" defer></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js" defer></script>
+
+  <!-- App Scripts (ordered, works via both file:// and HTTP) -->
+  <script src="js/data.js" defer></script>
+  <script src="js/engine.js" defer></script>
+  <script src="js/export.js" defer></script>
+  <script src="js/app.js" defer></script>
+</head>
+<body>
+  <div class="app" id="appRoot" data-mobile-view="edit" data-ui-mode="basic">
+    <!-- MOBILE TAB SWITCHER -->
+    <div class="mobile-tabs">
+      <button type="button" class="mobile-tab active" data-mview="edit" id="mTabEdit">Edit</button>
+      <button type="button" class="mobile-tab" data-mview="preview" id="mTabPreview">Preview</button>
+    </div>
+
+    <!-- LEFT SIDEBAR -->
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-title">
+          <div class="brand-mark">Mh</div>
+          <div style="min-width:0;">
+            <h1>Micro Handwriting</h1>
+            <div class="brand-sub" data-i18n="brandSub">Multilingual Tracing Sheet · v1.7</div>
+          </div>
+        </div>
+
+        <div class="brand-right">
+          <!-- Dark Mode Toggle -->
+          <button type="button" class="theme-btn" id="btnThemeToggle" title="Toggle Dark / Light Mode" aria-label="Toggle Dark / Light Mode">
+            <svg class="icon-moon" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M14.8 11.1A6.5 6.5 0 0 1 6.9 3.2a6.5 6.5 0 1 0 7.9 7.9Z"/></svg>
+            <svg class="icon-sun" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="9" cy="9" r="3.2"/><path d="M9 1.8v1.6M9 14.6v1.6M1.8 9h1.6M14.6 9h1.6M3.9 3.9l1.1 1.1M13 13l1.1 1.1M14.1 3.9 13 5M5 13l-1.1 1.1"/></svg>
+          </button>
+
+          <!-- Inline SVG Flag Language Switcher -->
+          <div class="lang-bar" id="langBar" aria-label="UI Language">
+            <button type="button" class="lang-btn active" data-lang="en" title="English">
+              <svg class="flag-svg" viewBox="0 0 18 12"><rect width="18" height="12" fill="#fff"/><g fill="#b91c1c"><rect y="0" width="18" height="1.2"/><rect y="2.4" width="18" height="1.2"/><rect y="4.8" width="18" height="1.2"/><rect y="7.2" width="18" height="1.2"/><rect y="9.6" width="18" height="1.2"/></g><rect width="8" height="6.4" fill="#1e3a8a"/><g fill="#fff"><circle cx="2" cy="1.8" r=".55"/><circle cx="4" cy="1.8" r=".55"/><circle cx="6" cy="1.8" r=".55"/><circle cx="3" cy="3.2" r=".55"/><circle cx="5" cy="3.2" r=".55"/><circle cx="2" cy="4.6" r=".55"/><circle cx="4" cy="4.6" r=".55"/><circle cx="6" cy="4.6" r=".55"/></g></svg>
+            </button>
+            <button type="button" class="lang-btn" data-lang="ko" title="한국어">
+              <svg class="flag-svg" viewBox="0 0 18 12"><rect width="18" height="12" fill="#fff"/><circle cx="9" cy="6" r="2.7" fill="#dc2626"/><path d="M9 6 A1.35 1.35 0 0 1 6.3 6 A2.7 2.7 0 0 0 11.7 6 A1.35 1.35 0 0 0 9 6 Z" fill="#1d4ed8"/><path d="M6.3 6 A2.7 2.7 0 0 0 11.7 6 A1.35 1.35 0 0 1 9 6 A1.35 1.35 0 0 0 6.3 6 Z" fill="#1d4ed8"/><g stroke="#111827" stroke-width="0.65"><line x1="3.4" y1="3.4" x2="5.1" y2="2.0"/><line x1="3.9" y1="4.0" x2="5.6" y2="2.6"/><line x1="12.9" y1="2.0" x2="14.6" y2="3.4"/><line x1="12.4" y1="2.6" x2="14.1" y2="4.0"/><line x1="3.4" y1="8.6" x2="5.1" y2="10.0"/><line x1="3.9" y1="8.0" x2="5.6" y2="9.4"/><line x1="12.9" y1="10.0" x2="14.6" y2="8.6"/><line x1="12.4" y1="9.4" x2="14.1" y2="8.0"/></g></svg>
+            </button>
+            <button type="button" class="lang-btn" data-lang="ja" title="日本語">
+              <svg class="flag-svg" viewBox="0 0 18 12"><rect width="18" height="12" fill="#fff"/><circle cx="9" cy="6" r="3.2" fill="#dc2626"/></svg>
+            </button>
+            <button type="button" class="lang-btn" data-lang="zh" title="中文">
+              <svg class="flag-svg" viewBox="0 0 18 12"><rect width="18" height="12" fill="#dc2626"/><polygon points="4.1,1.6 4.7,3.4 6.5,3.4 5.0,4.5 5.6,6.3 4.1,5.2 2.6,6.3 3.2,4.5 1.7,3.4 3.5,3.4" fill="#facc15"/><g fill="#facc15"><circle cx="7.8" cy="2.1" r=".5"/><circle cx="9.0" cy="3.3" r=".5"/><circle cx="9.0" cy="5.0" r=".5"/><circle cx="7.8" cy="6.1" r=".5"/></g></svg>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Top Basic / Detail Mode Switcher -->
+      <div class="mode-strip">
+        <div class="seg" id="segUiMode">
+          <button type="button" data-val="basic" class="active" data-i18n="modeBasic">Basic Mode</button>
+          <button type="button" data-val="detail" data-i18n="modeDetail">Detail Mode</button>
+        </div>
+      </div>
+
+      <div class="controls">
+        <!-- 1. SHEET TITLE, SUBTITLE & PAGE NO. -->
+        <section class="section">
+          <div class="section-head">
+            <span class="section-label" data-i18n="sec1">1. Sheet Title</span>
+            <div class="inline-checks">
+              <label class="mini-check"><input type="checkbox" id="chkHeader" checked /><span data-i18n="lblTitle">Title</span></label>
+              <label class="mini-check"><input type="checkbox" id="chkSubtitle" checked /><span data-i18n="lblSub">Sub</span></label>
+              <label class="mini-check"><input type="checkbox" id="chkFooter" checked /><span>Page No.</span></label>
+            </div>
+          </div>
+          <div class="header-inputs">
+            <input type="text" id="inputTitle" value="Handwriting Practice Sheet" placeholder="Worksheet title..." />
+            <input type="text" id="inputSubtitle" value="Name: ___________________   Date: __________" placeholder="Name / Date / Class..." />
+          </div>
+        </section>
+
+        <!-- 2. PAPER & LAYOUT -->
+        <section class="section">
+          <div class="section-head">
+            <span class="section-label" data-i18n="sec2">2. Paper &amp; Layout</span>
+          </div>
+
+          <div class="row">
+            <div class="field">
+              <label data-i18n="lblPaper">Paper Size</label>
+              <div class="seg" id="segPaper">
+                <button type="button" data-val="A4" class="active">A4</button>
+                <button type="button" data-val="Letter">US Letter</button>
+              </div>
+            </div>
+            <div class="field">
+              <label data-i18n="lblOrient">Orientation</label>
+              <div class="seg" id="segOrient">
+                <button type="button" data-val="portrait" class="active" data-i18n="optPortrait">Portrait</button>
+                <button type="button" data-val="landscape" data-i18n="optLandscape">Landscape</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="field">
+            <label data-i18n="lblLayout">Layout Mode</label>
+            <div class="seg" id="segLayout">
+              <button type="button" data-val="single" class="active">1-Up</button>
+              <button type="button" data-val="side">2-Col Split</button>
+              <button type="button" data-val="topbot">Top/Bot</button>
+              <button type="button" data-val="interleaved">Interleaved</button>
+            </div>
+          </div>
+
+          <div class="sub-box" id="dualOptions" style="display:none;">
+            <div class="field" id="leftRoleWrap">
+              <label data-i18n="lblLeftRole">Left Column (A) Mode</label>
+              <div class="seg" id="segLeftRole">
+                <button type="button" data-val="cue" class="active" data-i18n="optCue">Reference Text</button>
+                <button type="button" data-val="practice" data-i18n="optPractice">Practice Grid</button>
+              </div>
+            </div>
+
+            <div class="field" id="topBotRoleWrap" style="display:none;">
+              <label data-i18n="lblTopBot">Top / Bottom Mode</label>
+              <div class="seg" id="segTopBotMode">
+                <button type="button" data-val="duplicate" class="active" data-i18n="optSameAA">Same (A/A)</button>
+                <button type="button" data-val="bilingual" data-i18n="optDualAB">Dual (A/B)</button>
+              </div>
+            </div>
+
+            <div class="field detail-only" id="splitRatioWrap">
+              <label data-i18n="lblRatio">Column Ratio (Left : Right)</label>
+              <div class="seg" id="segRatio"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 3. SCRIPT & LANGUAGE (Bilingual master presets moved here!) -->
+        <section class="section">
+          <div class="section-head">
+            <span class="section-label" data-i18n="sec3">3. Script &amp; Language</span>
+            <span class="hint" id="activeScriptHint">English &amp; European</span>
+          </div>
+
+          <!-- Dual-mode master preset pairs (5-col aligned flush with A/B bar) -->
+          <div class="bi-preset-wrap" id="biPresetWrap" style="display:none;">
+            <div class="bi-preset-chips" id="biPresetChips"></div>
+            <div class="hint flip-hint" data-i18n="flipHint">Click again / ⇄ to swap · Other pair resets S1–S5</div>
+          </div>
+
+          <div class="side-tabs" id="sideTabs">
+            <button type="button" class="side-tab active" data-side="A" id="tabSideA">
+              <span>A</span> <span class="side-pill" id="pillA">Aa</span>
+            </button>
+            <button type="button" class="swap-btn" id="btnSwapSides" title="Swap A ↔ B" disabled>⇄</button>
+            <button type="button" class="side-tab" data-side="B" id="tabSideB" disabled>
+              <span>B</span> <span class="side-pill" id="pillB">가</span>
+            </button>
+          </div>
+
+          <div class="script-grid" id="scriptGrid"></div>
+
+          <!-- Always-visible 1-box gap directly under [123 | 가 | あ | 中] row (grayed out when non-square) -->
+          <div class="cell-gap-box" id="cellGapWrap">
+            <label class="toggle-row" id="cellGapRow">
+              <span class="gap-label-wrap">
+                <span id="lblCellGapText" data-i18n="chkCellGap">1-box gap for single characters</span>
+                <span class="gap-scope-tag" id="cellGapScopeTag" data-i18n="squareOnlyHint">(Square grid only)</span>
+              </span>
+              <input type="checkbox" id="chkCellGap" checked />
+            </label>
+          </div>
+        </section>
+
+        <!-- 4. CONTENT (& SINGLE-MODE PRESETS) -->
+        <section class="section">
+          <div class="section-head">
+            <span class="section-label" id="sec4Label">4. Content &amp; Presets</span>
+            <span class="set-meta" id="setCountInfo">Set 1: 8/10 · Total 8/50</span>
+          </div>
+
+          <!-- Single-mode content presets only -->
+          <div class="chips" id="singlePresetChips"></div>
+
+          <!-- Single-mode 10-line numbered editor -->
+          <div id="inputWrapSingle">
+            <div class="editor-shell">
+              <div class="line-gutter" id="gutterSingle"></div>
+              <textarea id="inputSingle" spellcheck="false" wrap="off" placeholder="01–10 (max 30 chars/line)"></textarea>
+            </div>
+          </div>
+
+          <!-- Dual-mode 10-line numbered editors -->
+          <div class="dual-inputs" id="inputWrapDual" style="display:none;">
+            <div>
+              <div class="dual-col-label">
+                <span id="colLabelA">A · Aa</span>
+                <span id="countA">0/10</span>
+              </div>
+              <div class="editor-shell">
+                <div class="line-gutter" id="gutterA"></div>
+                <textarea id="inputA" spellcheck="false" wrap="off" placeholder="Col A"></textarea>
+              </div>
+            </div>
+            <div>
+              <div class="dual-col-label">
+                <span id="colLabelB">B · 가</span>
+                <span id="countB">0/10</span>
+              </div>
+              <div class="editor-shell">
+                <div class="line-gutter" id="gutterB"></div>
+                <textarea id="inputB" spellcheck="false" wrap="off" placeholder="Col B"></textarea>
+              </div>
+            </div>
+          </div>
+
+          <!-- Overflow Warning Bar -->
+          <div class="overflow-bar" id="overflowBar">
+            <span id="overflowMsg">⚠ Line exceeds grid width</span>
+            <button type="button" class="auto-fit-btn" id="btnAutoFit">Auto Fit</button>
+          </div>
+
+          <!-- Unsupported Glyph / Script Mismatch Bar -->
+          <div class="mismatch-bar" id="mismatchBar">
+            <span id="mismatchMsg">? Font may not support some characters</span>
+          </div>
+
+          <!-- 5 Set Slots + grouped Clear S{n} / Clear All action buttons -->
+          <div class="set-bar">
+            <div class="set-slots" id="setSlots">
+              <button type="button" class="slot-btn active" data-slot="0">1</button>
+              <button type="button" class="slot-btn" data-slot="1">2</button>
+              <button type="button" class="slot-btn" data-slot="2">3</button>
+              <button type="button" class="slot-btn" data-slot="3">4</button>
+              <button type="button" class="slot-btn" data-slot="4">5</button>
+            </div>
+            <div class="set-actions">
+              <button type="button" class="set-action-btn" id="btnBlankSet">Clear S1</button>
+              <button type="button" class="set-action-btn danger" id="btnClearAll" data-i18n="btnClearAll">Clear All</button>
+            </div>
+          </div>
+
+          <label class="toggle-row detail-only">
+            <span data-i18n="chkAllSets">Include all filled sets (1–5)</span>
+            <input type="checkbox" id="chkAllSets" checked />
+          </label>
+          <div class="hint" data-i18n="inputHint">10 lines/set (max 50) · Max 30 chars/line. Blank lines are skipped and flow continuously.</div>
+        </section>
+
+        <!-- 5. TRACING & GRID -->
+        <section class="section">
+          <div class="section-head">
+            <span class="sec5-title-wrap">
+              <span class="section-label" id="gridSectionTitle">5. Tracing &amp; Grid</span>
+              <span class="side-ctx-badge" id="gridSideBadge" style="display:none;">Side A</span>
+            </span>
+          </div>
+
+          <!-- Part A: Text & Tracing -->
+          <div class="row detail-only">
+            <div class="field">
+              <label data-i18n="lblModel">Model (Dark)</label>
+              <div class="seg" id="segModelCount">
+                <button type="button" data-val="0">0</button>
+                <button type="button" data-val="1" class="active">1</button>
+                <button type="button" data-val="2">2</button>
+              </div>
+            </div>
+            <div class="field">
+              <label data-i18n="lblTraceCount">Trace Count</label>
+              <div class="seg" id="segTraceCount">
+                <button type="button" data-val="0">0</button>
+                <button type="button" data-val="2">2</button>
+                <button type="button" data-val="3">3</button>
+                <button type="button" data-val="auto" class="active">Fill</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="row">
+            <div class="field">
+              <label data-i18n="lblTraceStyle">Trace Style</label>
+              <select id="selTraceStyle">
+                <option value="faded">Faded Fill (Recommended)</option>
+                <option value="outline">Hollow Outline</option>
+                <option value="dashed">Dashed Outline</option>
+              </select>
+            </div>
+            <div class="field detail-only">
+              <label><span data-i18n="lblOpacity">Opacity</span> <span class="val-tag" id="valOpacity">24%</span></label>
+              <input type="range" id="rngOpacity" min="10" max="45" step="2" value="24" />
+            </div>
+          </div>
+
+          <label class="toggle-row detail-only">
+            <span data-i18n="chkAutoFill">Auto-repeat word to fill row</span>
+            <input type="checkbox" id="chkAutoFill" checked />
+          </label>
+          <label class="toggle-row detail-only">
+            <span data-i18n="chkFadeLong">Fade single-fit lines</span>
+            <input type="checkbox" id="chkFadeLongLine" />
+          </label>
+
+          <div class="sub-divider"></div>
+
+          <!-- Part B: Grid, Color Theme, 1-box gap (square-grid only, visible in Basic!), Font & Guide -->
+          <div class="row">
+            <div class="field">
+              <label data-i18n="lblGridStyle">Grid Style</label>
+              <select id="selGridType">
+                <option value="fourline">4-Line Standard</option>
+                <option value="fourline-slant">4-Line + Slant</option>
+                <option value="sq-cross">Square Cross (田)</option>
+                <option value="sq-star">Square Mi (米)</option>
+                <option value="sq-plain">Square Plain (□)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label data-i18n="lblLineTheme">Line Color</label>
+              <div class="theme-swatches" id="segLineTheme">
+                <button type="button" data-val="gray" class="swatch-btn active" title="Neutral Gray">
+                  <span class="swatch-dot" style="background:linear-gradient(135deg,#94a3b8 50%,#cbd5e1 50%)"></span>
+                  <span>Gray</span>
+                </button>
+                <button type="button" data-val="school" class="swatch-btn" title="School Blue & Red">
+                  <span class="swatch-dot" style="background:linear-gradient(135deg,#3b82f6 50%,#ef4444 50%)"></span>
+                  <span>School</span>
+                </button>
+                <button type="button" data-val="bw" class="swatch-btn" title="Ink-Save B&W">
+                  <span class="swatch-dot" style="background:linear-gradient(135deg,#111827 50%,#9ca3af 50%)"></span>
+                  <span>B&amp;W</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="field detail-only">
+            <label data-i18n="lblFont">Font Family</label>
+            <div class="font-select-wrap">
+              <select id="selFont"></select>
+              <button type="button" class="mini-link-btn" id="btnOpenFonts" title="Get Free Google Fonts">Fonts</button>
+            </div>
+          </div>
+
+          <div class="row">
+            <div class="field">
+              <label>
+                <span data-i18n="lblSize">Size</span>
+                <span class="val-tag"><span id="valCellSize">12 mm</span> <span id="maxColsHint"></span></span>
+              </label>
+              <input type="range" id="rngCellSize" min="8" max="24" step="0.5" value="12" />
+            </div>
+            <div class="field detail-only">
+              <label><span data-i18n="lblRowGap">Row Gap</span> <span class="val-tag" id="valRowGap">3.2 mm</span></label>
+              <input type="range" id="rngRowGap" min="2" max="12" step="0.4" value="3.2" />
+            </div>
+          </div>
+
+          <div class="label-row-inline detail-only" style="margin-top:2px;">
+            <span data-i18n="lblGuide">Guide</span>
+            <div class="seg" id="segMemo">
+              <button type="button" data-val="off" class="active">✕ Off</button>
+              <button type="button" data-val="underline">— Line</button>
+              <button type="button" data-val="brackets">( ) Memo</button>
+            </div>
+          </div>
+        </section>
+      </div>
+    </aside>
+
+    <!-- RIGHT PREVIEW WORKSPACE -->
+    <main class="workspace">
+      <div class="toolbar">
+        <div class="toolbar-left">
+          <span class="page-info" id="pageInfo">A4 Portrait · 1 Page</span>
+          <div class="page-pills" id="pagePills"></div>
+        </div>
+        <div class="toolbar-right">
+          <div class="tool-group-compact">
+            <button type="button" class="btn" id="btnSaveJson"><span data-i18n="btnSave">Save</span></button>
+            <button type="button" class="btn" id="btnLoadJson"><span data-i18n="btnLoad">Load</span></button>
+            <input type="file" id="fileLoadJson" accept=".json,application/json" style="display:none;" />
+            <button type="button" class="btn" id="btnReset"><span data-i18n="btnReset">Reset</span></button>
+          </div>
+          <div class="divider-v"></div>
+          <div class="tool-group-compact">
+            <button type="button" class="btn icon-only" id="btnZoomOut" title="Zoom Out">−</button>
+            <button type="button" class="btn zoom-btn" id="btnZoomFit" title="Fit full page">Fit</button>
+            <button type="button" class="btn zoom-btn" id="btnZoom100" title="Zoom to 100%">100%</button>
+            <button type="button" class="btn icon-only" id="btnZoomIn" title="Zoom In">+</button>
+            <span class="val-tag zoom-tag" id="zoomLabel">100%</span>
+          </div>
+          <div class="divider-v"></div>
+          <button type="button" class="btn primary" id="btnOpenDownload">
+            <svg class="dl-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2.5v8"/><path d="M4.5 7.5 8 11l3.5-3.5"/><path d="M2.5 13.5h11"/></svg>
+            <span data-i18n="btnDownload">Download</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="canvas-scroll" id="canvasScroll"></div>
+
+      <!-- Right Workspace Bottom Fixed Promo Bar (Gumroad + PayPal) -->
+      <footer class="promo-bar" id="promoBar">
+        <p class="promo-desc">
+          <strong>Need Print-Ready Handwriting Templates?</strong>
+          <span class="promo-sub">Printable template pack on Gumroad</span>
+        </p>
+        <div class="promo-actions">
+          <a href="https://kdhorizon20.gumroad.com/l/ioddqx" target="_blank" rel="noopener noreferrer" class="promo-btn promo-btn-gumroad">
+            Gumroad Pack →
+          </a>
+          <a href="https://paypal.me/kdh8055" target="_blank" rel="noopener noreferrer" class="promo-btn promo-btn-paypal">
+            Support PayPal →
+          </a>
+        </div>
+      </footer>
+    </main>
+  </div>
+
+  <!-- UNIFIED DOWNLOAD MODAL (All 4 buttons prominent + Auto ZIP + status note on every card) -->
+  <div class="modal-backdrop" id="downloadModal">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="dlModalTitle">
+      <div class="modal-head">
+        <h2 id="dlModalTitle" data-i18n="dlModalTitle">Download Worksheet</h2>
+        <button type="button" class="modal-close" data-close="downloadModal">×</button>
+      </div>
+      <div class="modal-body">
+        <div class="scope-banner" id="dlScopeBanner"></div>
+
+        <!-- 1. PDF -->
+        <div class="option-card">
+          <div class="option-title-row">
+            <h3 data-i18n="dlPdfTitle">PDF (Print-Ready)</h3>
+            <span class="mini-badge">All Pages</span>
+          </div>
+          <p data-i18n="dlPdfDesc">Vector grid lines + 1:1 print-scaled high-DPI text image. Set printer scale to "Actual Size (100%)" when printing.</p>
+          <div class="option-actions">
+            <button type="button" class="btn primary" id="btnDlPdf">
+              <svg class="dl-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2.5v8"/><path d="M4.5 7.5 8 11l3.5-3.5"/><path d="M2.5 13.5h11"/></svg>
+              <span data-i18n="dlPdfBtn">Download PDF</span>
+            </button>
+          </div>
+          <div class="status-note" id="pdfStatus" style="display:none;"></div>
+        </div>
+
+        <!-- 2. JPG -->
+        <div class="option-card">
+          <div class="option-title-row">
+            <h3 data-i18n="dlJpgTitle">JPG Image</h3>
+            <span class="mini-badge" id="badgeJpgZip">1 File</span>
+          </div>
+          <p data-i18n="dlJpgDesc">High-resolution white-background images (easy to share on mobile, messengers, and tablets).</p>
+          <div class="option-actions">
+            <button type="button" class="btn primary" id="btnDlJpg">
+              <svg class="dl-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2.5v8"/><path d="M4.5 7.5 8 11l3.5-3.5"/><path d="M2.5 13.5h11"/></svg>
+              <span id="lblDlJpgBtn">Download JPG</span>
+            </button>
+          </div>
+          <div class="status-note" id="jpgStatus" style="display:none;"></div>
+        </div>
+
+        <!-- 3. Editable SVG -->
+        <div class="option-card">
+          <div class="option-title-row">
+            <h3 data-i18n="svgEditTitle">Editable Text SVG</h3>
+            <span class="mini-badge" id="badgeSvgZip">1 File</span>
+          </div>
+          <p data-i18n="svgEditDesc">Transparent artboard (no white background box), zero clip masks, single-layer text for easy editing. Install fonts on your PC for exact spacing.</p>
+          <div class="option-actions">
+            <button type="button" class="btn primary" id="btnSvgEditable">
+              <svg class="dl-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2.5v8"/><path d="M4.5 7.5 8 11l3.5-3.5"/><path d="M2.5 13.5h11"/></svg>
+              <span id="lblDlSvgEditBtn">Download Editable SVG</span>
+            </button>
+            <button type="button" class="btn" id="btnOpenFontsFromDl" data-i18n="btnGetFonts">Get Free Fonts</button>
+          </div>
+          <div class="status-note" id="svgEditStatus" style="display:none;"></div>
+        </div>
+
+        <!-- 4. Outline Path SVG -->
+        <div class="option-card">
+          <div class="option-title-row">
+            <h3 data-i18n="svgOutlineTitle">Outline Path SVG</h3>
+            <span class="mini-badge" id="badgeSvgOutZip">1 File</span>
+          </div>
+          <p data-i18n="svgOutlineDesc">Transparent artboard with vector-outlined paths (no font needed in Illustrator or when printing; text cannot be edited afterward).</p>
+          <div class="option-actions">
+            <button type="button" class="btn primary" id="btnSvgOutline">
+              <svg class="dl-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2.5v8"/><path d="M4.5 7.5 8 11l3.5-3.5"/><path d="M2.5 13.5h11"/></svg>
+              <span id="lblDlSvgOutBtn">Download Outline SVG</span>
+            </button>
+          </div>
+          <div class="status-note" id="svgOutlineStatus" style="display:none;"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- FREE FONTS MODAL -->
+  <div class="modal-backdrop" id="fontsModal">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="fontsModalTitle">
+      <div class="modal-head">
+        <h2 id="fontsModalTitle" data-i18n="fontsModalTitle">Get Free Google Fonts</h2>
+        <button type="button" class="modal-close" data-close="fontsModal">×</button>
+      </div>
+      <div class="modal-body">
+        <div class="hint" data-i18n="fontsModalHint">Download and install any font below on your computer to edit SVG files identically in Illustrator or Figma.</div>
+        <div class="section-label" data-i18n="fontsUsedLabel">Used in Current Sheet</div>
+        <div class="font-list" id="fontsUsedList"></div>
+        <div class="section-label" style="margin-top:6px;" data-i18n="fontsAllLabel">All Built-in Free Fonts</div>
+        <div class="font-list" id="fontsAllList"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CUSTOM THEME-MATCHED CONFIRM MODAL (replaces native browser confirm()) -->
+  <div class="modal-backdrop" id="confirmModal">
+    <div class="modal modal-confirm" role="alertdialog" aria-modal="true" aria-labelledby="confirmTitle">
+      <div class="modal-head">
+        <h2 id="confirmTitle">Notice</h2>
+        <button type="button" class="modal-close" id="btnConfirmClose">×</button>
+      </div>
+      <div class="modal-body">
+        <p class="confirm-msg" id="confirmMessage"></p>
+        <p class="confirm-note" id="confirmNote" style="display:none;"></p>
+        <div class="confirm-actions">
+          <button type="button" class="btn" id="btnConfirmCancel">Cancel</button>
+          <button type="button" class="btn primary" id="btnConfirmOk">Confirm</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+</body>
+</html>
