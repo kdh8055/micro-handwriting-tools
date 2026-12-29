@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://micro-handwriting-tools.kdh8055.workers.dev//sitemap.xml
+Sitemap: https://micro-handwriting-tools.kdh8055.workers.dev/sitemap.xml

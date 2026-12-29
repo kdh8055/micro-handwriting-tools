@@ -14,10 +14,10 @@ MH.exporter = (function () {
   }
 
   function safeFileBase(title) {
-    return (title || 'micro-handwriting')
-      .toLowerCase()
-      .replace(/[^a-z0-9가-힣ぁ-んァ-ヶ一-龥]+/g, '-')
-      .replace(/^-|-$/g, '') || 'micro-handwriting';
+    const slug = (title || 'Sheet')
+      .replace(/[^a-zA-Z0-9가-힣ぁ-んァ-ヶ一-龥]+/g, '_')
+      .replace(/^_|_$/g, '') || 'Sheet';
+    return `MicroStudio_Handwriting_${slug}`;
   }
 
   function pad2(n) { return String(n).padStart(2, '0'); }
@@ -30,12 +30,10 @@ MH.exporter = (function () {
 
     if (tx.mode === 'outline' || tx.mode === 'dashed') {
       const isDash = tx.mode === 'dashed';
-      // Editable SVG -> single clean stroke <text> object for effortless editing
       if (forIllustratorEditable) {
         const dashAttr = isDash ? ` stroke-dasharray="0.95 0.72"` : '';
         return `    <text x="${tx.x.toFixed(2)}" y="${tx.y.toFixed(2)}" font-family="${fontAttr}" font-size="${tx.size.toFixed(2)}"${weightAttr}${anchorAttr} fill="none" stroke="${tx.color}" stroke-width="0.26" stroke-linejoin="round" stroke-linecap="round"${dashAttr}>${txt}</text>\n`;
       }
-      // Preview -> v1.4 2-pass seamless opaque connected outline
       const dashAttr = isDash ? ` stroke-dasharray="1.05 0.72"` : '';
       const sw = isDash ? '0.48' : '0.46';
       return (
@@ -44,7 +42,6 @@ MH.exporter = (function () {
       );
     }
 
-    // Solid or opaque light gray (fill-opacity omitted -> masks dashed guides cleanly!)
     return `    <text x="${tx.x.toFixed(2)}" y="${tx.y.toFixed(2)}" font-family="${fontAttr}" font-size="${tx.size.toFixed(2)}"${weightAttr}${anchorAttr} fill="${tx.color || '#111827'}">${txt}</text>\n`;
   }
 
@@ -122,10 +119,11 @@ MH.exporter = (function () {
     return Array.from(fams);
   }
 
+  // True 300 DPI on desktop (1-4 pages); 220 DPI memory-safe cap on mobile or 5+ pages
   function getSmartDpi(pageCount) {
     const isMobile = window.innerWidth <= 960;
-    if (isMobile || pageCount > 4) return 200;
-    return 250;
+    if (isMobile || pageCount > 4) return 220;
+    return 300;
   }
 
   function sampleQuadPoints(c, steps = 10) {
@@ -233,16 +231,16 @@ MH.exporter = (function () {
     const base = safeFileBase(state.title);
     if (pages.length === 1) {
       const svgStr = serializePageToSvg(pages[0], true);
-      downloadBlob(new Blob([svgStr], { type: 'image/svg+xml;charset=utf-8' }), `${base}-p01.svg`);
+      downloadBlob(new Blob([svgStr], { type: 'image/svg+xml;charset=utf-8' }), `${base}_p01.svg`);
       return 1;
     }
     if (!window.JSZip) throw new Error('JSZip failed to load.');
     const zip = new window.JSZip();
     pages.forEach((p, idx) => {
-      zip.file(`${base}-p${pad2(idx + 1)}.svg`, serializePageToSvg(p, true));
+      zip.file(`${base}_p${pad2(idx + 1)}.svg`, serializePageToSvg(p, true));
     });
     const zipBlob = await zip.generateAsync({ type: 'blob' });
-    downloadBlob(zipBlob, `${base}-editable-svg.zip`);
+    downloadBlob(zipBlob, `${base}_EditableSVG.zip`);
     return pages.length;
   }
 
@@ -315,7 +313,7 @@ MH.exporter = (function () {
 
     if (pages.length === 1) {
       if (onStatus) onStatus('Converting glyphs to vector paths...');
-      downloadBlob(new Blob([buildOneOutline(pages[0])], { type: 'image/svg+xml;charset=utf-8' }), `${base}-outline-p01.svg`);
+      downloadBlob(new Blob([buildOneOutline(pages[0])], { type: 'image/svg+xml;charset=utf-8' }), `${base}_Outline_p01.svg`);
       return 1;
     }
 
@@ -323,10 +321,10 @@ MH.exporter = (function () {
     const zip = new window.JSZip();
     for (let i = 0; i < pages.length; i++) {
       if (onStatus) onStatus(`Outlining page ${i + 1} / ${pages.length}...`);
-      zip.file(`${base}-outline-p${pad2(i + 1)}.svg`, buildOneOutline(pages[i]));
+      zip.file(`${base}_Outline_p${pad2(i + 1)}.svg`, buildOneOutline(pages[i]));
     }
     const zipBlob = await zip.generateAsync({ type: 'blob' });
-    downloadBlob(zipBlob, `${base}-outline-svg.zip`);
+    downloadBlob(zipBlob, `${base}_OutlineSVG.zip`);
     return pages.length;
   }
 
@@ -336,7 +334,7 @@ MH.exporter = (function () {
     const dpi = getSmartDpi(pages.length);
 
     const canvasToJpgBlob = (canvas) => new Promise((resolve, reject) => {
-      canvas.toBlob(blob => (blob ? resolve(blob) : reject(new Error('JPG encode failed'))), 'image/jpeg', 0.92);
+      canvas.toBlob(blob => (blob ? resolve(blob) : reject(new Error('JPG encode failed'))), 'image/jpeg', 0.93);
     });
 
     if (pages.length === 1) {
@@ -344,7 +342,7 @@ MH.exporter = (function () {
       const canvas = renderPageToCanvas(pages[0], dpi, true);
       const blob = await canvasToJpgBlob(canvas);
       releaseCanvas(canvas);
-      downloadBlob(blob, `${base}-p01.jpg`);
+      downloadBlob(blob, `${base}_${dpi}dpi_p01.jpg`);
       return 1;
     }
 
@@ -355,10 +353,10 @@ MH.exporter = (function () {
       const canvas = renderPageToCanvas(pages[i], dpi, true);
       const blob = await canvasToJpgBlob(canvas);
       releaseCanvas(canvas);
-      zip.file(`${base}-p${pad2(i + 1)}.jpg`, blob);
+      zip.file(`${base}_${dpi}dpi_p${pad2(i + 1)}.jpg`, blob);
     }
     const zipBlob = await zip.generateAsync({ type: 'blob' });
-    downloadBlob(zipBlob, `${base}-jpg.zip`);
+    downloadBlob(zipBlob, `${base}_JPG_${dpi}dpi.zip`);
     return pages.length;
   }
 
@@ -377,6 +375,7 @@ MH.exporter = (function () {
     const dpi = getSmartDpi(pages.length);
 
     const drawVectorGroup = (grp) => {
+      if (!grp) return;
       grp.lines.forEach(l => {
         const [r, g, b] = hexToRgb(l.stroke);
         doc.setDrawColor(r, g, b);
@@ -416,6 +415,7 @@ MH.exporter = (function () {
       drawVectorGroup(page.groups.GridFront);
       drawVectorGroup(page.groups.MemoLines);
       drawVectorGroup(page.groups.Header);
+      drawVectorGroup(page.groups.Footer);
 
       const canvas = renderPageToCanvas(page, dpi, false);
       doc.addImage(canvas.toDataURL('image/png'), 'PNG', 0, 0, page.w, page.h, undefined, 'FAST');
@@ -423,7 +423,7 @@ MH.exporter = (function () {
     }
 
     const base = safeFileBase(state.title);
-    doc.save(`${base}-${state.paper.toLowerCase()}-${state.orientation}.pdf`);
+    doc.save(`${base}_${state.paper}_${state.orientation}.pdf`);
     return pages.length;
   }
 

@@ -2,6 +2,7 @@
   const { STORAGE_KEY, MAX_LINES_PER_SET, NUM_SETS, MAX_CHARS_PER_LINE } = MH.CONSTANTS;
   const eng = MH.engine;
   const exp = MH.exporter;
+  const BASE_SCALE_PX = 3.25;
 
   const $ = (sel) => document.querySelector(sel);
   const $$ = (sel) => Array.from(document.querySelectorAll(sel));
@@ -43,8 +44,7 @@
       showSubtitle: true,
       subtitle: 'Name: ___________________   Date: __________',
       showFooter: true,
-      zoom: 1,
-      fitMode: true,
+      showCalib: true,
       activePageIndex: 0,
       activeSetIdx: 0,
       activePresetIdx: 0,
@@ -89,6 +89,7 @@
       return {
         ...def,
         ...parsed,
+        showCalib: parsed.showCalib !== undefined ? Boolean(parsed.showCalib) : true,
         sets: normalizeSets(parsed.sets),
         sideA: normalizeSide(parsed.sideA, def.sideA),
         sideB: normalizeSide(parsed.sideB, def.sideB)
@@ -102,8 +103,6 @@
   let renderedPages = [];
   let overflowReport = Array.from({ length: NUM_SETS }, () => ({ a: new Set(), b: new Set(), misA: new Set(), misB: new Set() }));
   const isComposingMap = { single: false, a: false, b: false };
-  let scrollSpyRaf = null;
-  let confirmResolver = null;
 
   let saveTimer = null;
   function persistState() {
@@ -114,50 +113,25 @@
   }
 
   function t(key, vars = null) {
-    const dict = MH.I18N[state.uiLang] || MH.I18N.en;
+    const lang = (window.MicroShell && MicroShell.state.lang) || state.uiLang || 'en';
+    const dict = MH.I18N[lang] || MH.I18N.en;
     let str = dict[key] !== undefined ? dict[key] : (MH.I18N.en[key] || key);
     if (vars) Object.keys(vars).forEach(k => { str = str.replaceAll(`{${k}}`, String(vars[k])); });
     return str;
   }
 
-  let toastTimer = null;
   function showToast(msg, isWarn = false) {
-    const el = $('#toast');
-    el.textContent = msg;
-    el.classList.toggle('warn', Boolean(isWarn));
-    el.classList.add('show');
-    clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => el.classList.remove('show'), isWarn ? 3200 : 2400);
+    MicroShell.toast(msg, isWarn, isWarn ? 3200 : 2400);
   }
 
-  /* Custom theme-matched confirmation modal (replaces native confirm()) */
   function askConfirm(message, title = null, okLabel = null, note = null) {
-    return new Promise((resolve) => {
-      if (confirmResolver) confirmResolver(false);
-      confirmResolver = resolve;
-      $('#confirmTitle').textContent = title || t('confirmTitle');
-      $('#confirmMessage').textContent = message;
-      const noteEl = $('#confirmNote');
-      if (note) {
-        noteEl.textContent = note;
-        noteEl.style.display = 'block';
-      } else {
-        noteEl.style.display = 'none';
-      }
-      $('#btnConfirmCancel').textContent = t('confirmCancel');
-      $('#btnConfirmOk').textContent = okLabel || t('confirmOk');
-      $('#confirmModal').classList.add('open');
-      setTimeout(() => $('#btnConfirmOk').focus(), 20);
+    return MicroShell.confirm({
+      title: title || t('confirmTitle'),
+      message,
+      note: note || '',
+      okLabel: okLabel || t('confirmOk'),
+      cancelLabel: t('confirmCancel')
     });
-  }
-
-  function resolveConfirm(result) {
-    $('#confirmModal').classList.remove('open');
-    if (confirmResolver) {
-      const fn = confirmResolver;
-      confirmResolver = null;
-      fn(Boolean(result));
-    }
   }
 
   function getEditingSideCfg() {
@@ -165,21 +139,28 @@
   }
   function getActiveSet() { return state.sets[state.activeSetIdx]; }
 
-  function applyThemeAndMode() {
-    document.documentElement.setAttribute('data-theme', state.uiTheme === 'dark' ? 'dark' : 'light');
-    $('#appRoot').dataset.uiMode = state.uiMode === 'detail' ? 'detail' : 'basic';
-    syncSeg('#segUiMode', state.uiMode);
-  }
-
-  function applyLanguage() {
-    $$('[data-i18n]').forEach(el => { el.textContent = t(el.dataset.i18n); });
-    $('#mTabEdit').textContent = t('mEdit');
-    $('#mTabPreview').textContent = t('mPreview');
-    $$('.lang-btn').forEach(b => b.classList.toggle('active', b.dataset.lang === state.uiLang));
-  }
-
   function syncSeg(selector, val) {
     $$(selector + ' button').forEach(b => b.classList.toggle('active', b.dataset.val === val));
+  }
+
+  function updatePageInfoText(activeIdx = state.activePageIndex, total = renderedPages.length || 1) {
+    const orientLabel = state.orientation === 'portrait' ? t('optPortrait') : t('optLandscape');
+    $('#pageInfo').textContent = t('pageInfoFmt', {
+      paper: state.paper === 'Letter' ? 'US Letter' : 'A4',
+      orient: orientLabel,
+      cur: Math.min(activeIdx + 1, total),
+      n: total
+    });
+  }
+
+  function applyZoomToSheets(zoom) {
+    const { w, h } = eng.getPageDims(state);
+    const dispW = Math.floor(w * BASE_SCALE_PX * zoom);
+    const dispH = Math.floor(h * BASE_SCALE_PX * zoom);
+    $$('#canvasScroll .sheet-page').forEach(el => {
+      el.style.width = `${dispW}px`;
+      el.style.height = `${dispH}px`;
+    });
   }
 
   function renderRatioSeg() {
@@ -189,6 +170,7 @@
     wrap.innerHTML = opts.map(v =>
       `<button type="button" data-val="${v}" class="${state.splitRatio === v ? 'active' : ''}">${v} : ${100 - v}</button>`
     ).join('');
+    wrap.dataset.segBound = '0';
     wrap.querySelectorAll('button').forEach(btn => {
       btn.addEventListener('click', () => {
         state.splitRatio = Number(btn.dataset.val);
@@ -197,6 +179,7 @@
         persistState();
       });
     });
+    MicroShell.syncSegments();
   }
 
   function renderScriptButtons() {
@@ -240,7 +223,7 @@
 
         const activeSet = getActiveSet();
         if (!dual) {
-          if (!activeSet.customA) {
+          if (!activeSet.customA && state.activePresetIdx !== 'blank') {
             activeSet.a = sc.presets[0].text;
             state.activePresetIdx = 0;
           }
@@ -303,7 +286,7 @@
     chipRow.innerHTML = MH.BILINGUAL_PRESETS.map((p, idx) => {
       const isActive = state.activeBiPresetIdx === idx;
       const lbl = (isActive && state.biFlipped) ? `${p.codeB} + ${p.codeA}` : `${p.codeA} + ${p.codeB}`;
-      return `<button type="button" class="chip bilingual ${isActive ? 'active' : ''}" data-bipreset="${idx}">${lbl}</button>`;
+      return `<button type="button" class="chip blue-chip ${isActive ? 'active' : ''}" data-bipreset="${idx}">${lbl}</button>`;
     }).join('');
 
     chipRow.querySelectorAll('[data-bipreset]').forEach(btn => {
@@ -314,7 +297,6 @@
           (state.sideA.scriptId === p.sideA && state.sideB.scriptId === p.sideB) ||
           (state.sideA.scriptId === p.sideB && state.sideB.scriptId === p.sideA);
 
-        // If ALL sets are empty, even clicking the active pair auto-fills fresh sample words!
         const allEmpty = state.sets.every(s => !s.a.trim() && !s.b.trim());
         const pairLabel = `${p.codeA} + ${p.codeB}`;
         if (matchesPair && !allEmpty) {
@@ -339,7 +321,6 @@
           return;
         }
 
-        // Switching to a DIFFERENT pair -> clear ALL sets S1–S5 & fill Set 1 only (no leftover mismatch storms!)
         const hasCustom = state.sets.some(s => s.customA || s.customB);
         const hasExtraSets = state.sets.slice(1).some(s => s.a.trim() || s.b.trim());
         if (hasCustom || hasExtraSets) {
@@ -356,7 +337,6 @@
         state.activeBiPresetIdx = idx;
         state.biFlipped = false;
 
-        // Reset ALL 5 sets cleanly and populate Set 1 only
         state.sets = createEmptySets();
         state.sets[0] = {
           a: MH.CORE_VOCAB[scA.id].slice(0, 8).join('\n'),
@@ -378,24 +358,52 @@
   function renderSinglePresets() {
     const dual = eng.isDualScriptMode(state);
     const wrap = $('#singlePresetChips');
-    wrap.style.display = dual ? 'none' : 'flex';
+    wrap.style.display = dual ? 'none' : 'grid';
     if (dual) return;
 
     const sc = eng.getScript(state.sideA.scriptId);
-    wrap.innerHTML = sc.presets.map((p, idx) =>
-      `<button type="button" class="chip ${state.activePresetIdx === idx ? 'active' : ''}" data-preset="${idx}">${p.label}</button>`
+    const setObj = getActiveSet();
+    const isBlankActive = state.activePresetIdx === 'blank' || (!setObj.a.trim() && state.sets.every(s => !s.a.trim()));
+    const totalCount = sc.presets.length + 1;
+
+    wrap.className = 'chip-grid ' + (totalCount === 5 ? 'cols-5-split' : (totalCount === 3 ? 'cols-3' : 'cols-4'));
+
+    const presetBtns = sc.presets.map((p, idx) =>
+      `<button type="button" class="chip ${!isBlankActive && state.activePresetIdx === idx ? 'active' : ''}" data-preset="${idx}">${p.label}</button>`
     ).join('');
+    const blankBtn = `<button type="button" class="chip blue-chip ${isBlankActive ? 'active' : ''}" data-preset="blank">${t('btnBlankPreset')}</button>`;
+    wrap.innerHTML = presetBtns + blankBtn;
+
     wrap.querySelectorAll('[data-preset]').forEach(btn => {
       btn.addEventListener('click', async () => {
-        const idx = Number(btn.dataset.preset);
-        const setObj = getActiveSet();
-        if (setObj.customA && state.activePresetIdx !== idx) {
+        const raw = btn.dataset.preset;
+        const curSet = getActiveSet();
+
+        if (raw === 'blank') {
+          const hasAnyCustom = state.sets.some(s => s.customA && s.a.trim());
+          if (hasAnyCustom) {
+            const ok = await askConfirm(t('confirmClearAll'));
+            if (!ok) return;
+          }
+          state.sets = createEmptySets();
+          state.activeSetIdx = 0;
+          state.activePageIndex = 0;
+          state.activePresetIdx = 'blank';
+          syncSidebarUI();
+          renderWorkspace();
+          persistState();
+          showToast(t('toastBlankApplied'));
+          return;
+        }
+
+        const idx = Number(raw);
+        if (curSet.customA && state.activePresetIdx !== idx) {
           const ok = await askConfirm(t('confirmSwitchSinglePreset', { n: state.activeSetIdx + 1 }));
           if (!ok) return;
         }
         const scObj = eng.getScript(state.sideA.scriptId);
-        setObj.a = scObj.presets[idx].text;
-        setObj.customA = false;
+        curSet.a = scObj.presets[idx].text;
+        curSet.customA = false;
         state.activePresetIdx = idx;
         syncSidebarUI();
         renderWorkspace();
@@ -529,18 +537,21 @@
       btn.classList.toggle('has-data', cnt > 0);
     });
     const activeCnt = eng.getSetLineCount(state, setObj);
-    $('#setCountInfo').textContent = `Set ${state.activeSetIdx + 1}: ${activeCnt}/${MAX_LINES_PER_SET} · Total ${totalAll}/${MAX_LINES_PER_SET * NUM_SETS}`;
+    $('#setCountInfo').textContent = t('setMetaFmt', {
+      cur: state.activeSetIdx + 1,
+      cnt: activeCnt,
+      tot: totalAll
+    });
   }
 
   function syncSidebarUI() {
-    applyThemeAndMode();
-    applyLanguage();
     const dual = eng.isDualScriptMode(state);
     if (!dual) state.activeSide = 'A';
 
     $('#chkHeader').checked = state.showHeader;
     $('#chkSubtitle').checked = Boolean(state.showSubtitle);
     $('#chkFooter').checked = state.showFooter;
+    $('#chkCalib').checked = Boolean(state.showCalib);
     $('#inputTitle').value = state.title;
     $('#inputTitle').disabled = !state.showHeader;
     $('#inputSubtitle').value = state.subtitle !== undefined ? state.subtitle : 'Name: ___________________   Date: __________';
@@ -556,7 +567,7 @@
     const cfg = getEditingSideCfg();
     const sc = eng.getScript(cfg.scriptId);
     $('#activeScriptHint').textContent = sc.fullName;
-    $('#gridSectionTitle').textContent = '5. Tracing & Grid';
+    $('#gridSectionTitle').textContent = t('sec5');
     const sideBadge = $('#gridSideBadge');
     sideBadge.style.display = dual ? 'inline-block' : 'none';
     if (dual) sideBadge.textContent = state.activeSide === 'A' ? t('sideBadgeA') : t('sideBadgeB');
@@ -583,9 +594,9 @@
       `<option value="${f.id}" ${f.id === cfg.fontId ? 'selected' : ''}>${f.label}</option>`
     ).join('');
     $('#rngCellSize').value = cfg.cellSize;
-    $('#valCellSize').textContent = `${cfg.cellSize} mm`;
+    $('#numCellSize').value = cfg.cellSize;
     $('#rngRowGap').value = state.rowGap;
-    $('#valRowGap').textContent = `${state.rowGap} mm`;
+    $('#numRowGap').value = state.rowGap;
     $('#selTraceStyle').value = state.traceStyle;
     $('#rngOpacity').value = state.traceOpacity;
     $('#valOpacity').textContent = `${state.traceOpacity}%`;
@@ -598,30 +609,7 @@
     syncContentInputs();
     updateCellGapVisibility();
     updateMaxColsHint();
-  }
-
-  function computeFitZoom() {
-    const scroll = $('#canvasScroll');
-    const { w, h } = eng.getPageDims(state);
-    const padX = 36;
-    const padY = 44; // matches .canvas-scroll top(20px) + bottom(24px) padding
-    const availW = Math.max(220, (scroll.clientWidth || window.innerWidth) - padX);
-    const availH = Math.max(220, (scroll.clientHeight || Math.max(320, window.innerHeight - 108)) - padY);
-    const basePx = 3.25;
-    const fitW = availW / (w * basePx);
-    const fitH = availH / (h * basePx);
-    return Math.max(0.28, Math.min(1.4, +Math.min(fitW, fitH).toFixed(2)));
-  }
-
-  function updateZoomButtonsUI() {
-    $('#btnZoomFit').classList.toggle('active', Boolean(state.fitMode));
-    $('#btnZoom100').classList.toggle('active', !state.fitMode && Math.abs(state.zoom - 1) < 0.01);
-  }
-
-  function updatePagePillsActive() {
-    $$('#pagePills .page-pill').forEach(b => {
-      b.classList.toggle('active', Number(b.dataset.pg) === state.activePageIndex);
-    });
+    MicroShell.syncSegments();
   }
 
   function renderWorkspace(recalcFit = false) {
@@ -630,13 +618,14 @@
     const prevLeft = scroll.scrollLeft;
 
     renderedPages = eng.buildPageModels(state);
-    if (state.activePageIndex >= renderedPages.length) state.activePageIndex = Math.max(0, renderedPages.length - 1);
-    if (recalcFit && state.fitMode) state.zoom = computeFitZoom();
+    if (state.activePageIndex >= renderedPages.length) {
+      state.activePageIndex = Math.max(0, renderedPages.length - 1);
+    }
 
     const { w, h } = eng.getPageDims(state);
-    const baseScalePx = 3.25 * state.zoom;
-    const dispW = Math.round(w * baseScalePx);
-    const dispH = Math.round(h * baseScalePx);
+    const zoom = MicroShell.state.zoom || 1;
+    const dispW = Math.floor(w * BASE_SCALE_PX * zoom);
+    const dispH = Math.floor(h * BASE_SCALE_PX * zoom);
 
     scroll.innerHTML = renderedPages.map((page, idx) => {
       const svgStr = exp.serializePageToSvg(page, false);
@@ -648,29 +637,22 @@
     scroll.scrollTop = prevTop;
     scroll.scrollLeft = prevLeft;
 
-    const orientLabel = state.orientation === 'portrait' ? 'Portrait' : 'Landscape';
     const pc = renderedPages.length;
-    $('#pageInfo').textContent = `${state.paper} ${orientLabel} · ${pc} ${pc > 1 ? 'Pages' : 'Page'}`;
-    $('#zoomLabel').textContent = `${Math.round(state.zoom * 100)}%`;
-    updateZoomButtonsUI();
-
     const pills = $('#pagePills');
     if (pc > 1) {
       pills.innerHTML = renderedPages.map((_, idx) =>
-        `<button type="button" class="page-pill ${idx === state.activePageIndex ? 'active' : ''}" data-pg="${idx}">P${idx + 1}</button>`
+        `<button type="button" class="page-pill ${idx === state.activePageIndex ? 'active' : ''}" data-page="${idx}">P${idx + 1}</button>`
       ).join('');
-      pills.querySelectorAll('.page-pill').forEach(btn => {
-        btn.addEventListener('click', () => {
-          state.activePageIndex = Number(btn.dataset.pg);
-          updatePagePillsActive();
-          const target = scroll.querySelector(`[data-page="${state.activePageIndex}"]`);
-          if (target) scroll.scrollTo({ top: Math.max(0, target.offsetTop - 24), behavior: 'smooth' });
-        });
-      });
     } else {
       pills.innerHTML = '';
     }
 
+    MicroShell.refreshPages();
+    if (recalcFit && MicroShell.state.zoomMode === 'fit') {
+      MicroShell.recalcZoom(true);
+    }
+    applyZoomToSheets(MicroShell.state.zoom);
+    updatePageInfoText(MicroShell.state.activePage, pc);
     syncDiagnosticsUI();
   }
 
@@ -836,10 +818,6 @@
     });
   }
 
-  /* Modals */
-  function openModal(id) { $('#' + id).classList.add('open'); }
-  function closeModal(id) { $('#' + id).classList.remove('open'); }
-
   function updateDownloadModalUI() {
     const pc = renderedPages.length;
     const isMulti = pc > 1;
@@ -847,7 +825,8 @@
       ? t('dlScopeMulti', { n: pc, cur: state.activePageIndex + 1 })
       : t('dlScopeSingle');
 
-    const badgeTxt = isMulti ? `ZIP (${pc} files)` : '1 File';
+    $('#badgePdfAll').textContent = t('badgeAllPages');
+    const badgeTxt = isMulti ? t('badgeZipFiles', { n: pc }) : t('badgeOneFile');
     ['#badgeJpgZip', '#badgeSvgZip', '#badgeSvgOutZip'].forEach(sel => {
       const el = $(sel);
       el.textContent = badgeTxt;
@@ -892,81 +871,34 @@
     el.textContent = msg;
   }
 
+  function clampNum(v, min, max, fallback) {
+    const n = parseFloat(v);
+    if (!Number.isFinite(n)) return fallback;
+    return Math.max(min, Math.min(max, n));
+  }
+
   function initEvents() {
-    // Dark / Light mode toggle
-    $('#btnThemeToggle').addEventListener('click', () => {
-      state.uiTheme = state.uiTheme === 'dark' ? 'light' : 'dark';
-      applyThemeAndMode();
-      persistState();
-    });
-
-    // Basic / Detail mode toggle
-    bindSeg('#segUiMode', val => {
-      state.uiMode = val;
-      applyThemeAndMode();
-    });
-
-    // Language flags
-    $$('#langBar .lang-btn').forEach(btn => {
-      btn.addEventListener('click', () => {
-        state.uiLang = btn.dataset.lang;
-        syncSidebarUI();
-        syncDiagnosticsUI();
-        persistState();
-      });
-    });
-
-    // Mobile Edit / Preview tabs
-    $$('.mobile-tab').forEach(tab => {
-      tab.addEventListener('click', () => {
-        const view = tab.dataset.mview;
-        $('#appRoot').dataset.mobileView = view;
-        $$('.mobile-tab').forEach(b => b.classList.toggle('active', b === tab));
-        if (view === 'preview') {
-          state.fitMode = true;
-          renderWorkspace(true);
-        }
-      });
-    });
-
-    // Scroll-spy for P1 / P2 / P3 pills
-    const scrollEl = $('#canvasScroll');
-    scrollEl.addEventListener('scroll', () => {
-      if (scrollSpyRaf) return;
-      scrollSpyRaf = requestAnimationFrame(() => {
-        scrollSpyRaf = null;
-        const pageEls = $$('#canvasScroll .sheet-page');
-        if (pageEls.length <= 1) return;
-        const probeY = scrollEl.scrollTop + 90;
-        let currentIdx = 0;
-        for (let i = 0; i < pageEls.length; i++) {
-          if (pageEls[i].offsetTop <= probeY) currentIdx = i;
-          else break;
-        }
-        if (currentIdx !== state.activePageIndex) {
-          state.activePageIndex = currentIdx;
-          updatePagePillsActive();
-        }
-      });
-    });
-
-    // Header / Footer
+    // Header / Footer / Calibration
     $('#chkHeader').addEventListener('change', (e) => {
       state.showHeader = e.target.checked;
       $('#inputTitle').disabled = !state.showHeader;
+      renderWorkspace(); persistState();
+    });
+    $('#chkSubtitle').addEventListener('change', (e) => {
+      state.showSubtitle = e.target.checked;
+      $('#inputSubtitle').disabled = !state.showSubtitle;
       renderWorkspace(); persistState();
     });
     $('#chkFooter').addEventListener('change', (e) => {
       state.showFooter = e.target.checked;
       renderWorkspace(); persistState();
     });
-    $('#inputTitle').addEventListener('input', (e) => {
-      state.title = e.target.value;
+    $('#chkCalib').addEventListener('change', (e) => {
+      state.showCalib = e.target.checked;
       renderWorkspace(); persistState();
     });
-    $('#chkSubtitle').addEventListener('change', (e) => {
-      state.showSubtitle = e.target.checked;
-      $('#inputSubtitle').disabled = !state.showSubtitle;
+    $('#inputTitle').addEventListener('input', (e) => {
+      state.title = e.target.value;
       renderWorkspace(); persistState();
     });
     $('#inputSubtitle').addEventListener('input', (e) => {
@@ -1037,7 +969,7 @@
       });
     });
 
-    // Clear S{n} (current set only)
+    // Clear S{n}
     $('#btnBlankSet').addEventListener('click', () => {
       const setObj = getActiveSet();
       const idx = state.activeSetIdx;
@@ -1047,7 +979,7 @@
       showToast(t('toastClearedSet', { n: idx + 1 }));
     });
 
-    // Clear All (S1–S5, with custom confirm modal)
+    // Clear All (S1-S5)
     $('#btnClearAll').addEventListener('click', async () => {
       const hasAny = state.sets.some(s => s.a.trim() || s.b.trim());
       if (!hasAny) {
@@ -1060,7 +992,7 @@
       state.sets = createEmptySets();
       state.activeSetIdx = 0;
       state.activePageIndex = 0;
-      state.activePresetIdx = null;
+      state.activePresetIdx = 'blank';
       syncSidebarUI(); renderWorkspace(); persistState();
       showToast(t('toastClearedAll'));
     });
@@ -1097,23 +1029,34 @@
       getEditingSideCfg().fontId = e.target.value;
       renderWorkspace(); persistState();
     });
-    $('#rngCellSize').addEventListener('input', (e) => {
-      const v = Number(e.target.value);
+
+    // Bidirectional Size (Range <-> Stepper)
+    const setCellSize = (rawVal) => {
+      const v = clampNum(rawVal, 8, 24, getEditingSideCfg().cellSize);
       getEditingSideCfg().cellSize = v;
-      $('#valCellSize').textContent = `${v} mm`;
+      $('#rngCellSize').value = v;
+      $('#numCellSize').value = v;
       renderWorkspace(); persistState();
-    });
-    $('#rngRowGap').addEventListener('input', (e) => {
-      state.rowGap = Number(e.target.value);
-      $('#valRowGap').textContent = `${state.rowGap} mm`;
+    };
+    $('#rngCellSize').addEventListener('input', (e) => setCellSize(e.target.value));
+    $('#numCellSize').addEventListener('input', (e) => setCellSize(e.target.value));
+
+    // Bidirectional Row Gap (Range <-> Stepper)
+    const setRowGap = (rawVal) => {
+      const v = clampNum(rawVal, 2, 12, state.rowGap);
+      state.rowGap = v;
+      $('#rngRowGap').value = v;
+      $('#numRowGap').value = v;
       renderWorkspace(); persistState();
-    });
+    };
+    $('#rngRowGap').addEventListener('input', (e) => setRowGap(e.target.value));
+    $('#numRowGap').addEventListener('input', (e) => setRowGap(e.target.value));
 
     // Save / Load / Reset
     $('#btnSaveJson').addEventListener('click', () => {
       const safe = exp.safeFileBase(state.title);
       exp.downloadBlob(new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' }), `${safe}.json`);
-      showToast('Project saved (.json)');
+      showToast(t('toastSaved'));
     });
     $('#btnLoadJson').addEventListener('click', () => $('#fileLoadJson').click());
     $('#fileLoadJson').addEventListener('change', (e) => {
@@ -1126,13 +1069,15 @@
           const def = createDefaultState();
           state = {
             ...def, ...loaded,
+            showCalib: loaded.showCalib !== undefined ? Boolean(loaded.showCalib) : true,
             sets: normalizeSets(loaded.sets),
             sideA: normalizeSide(loaded.sideA, def.sideA),
             sideB: normalizeSide(loaded.sideB, def.sideB)
           };
+          MicroShell.setUiMode(state.uiMode === 'detail' ? 'detail' : 'basic');
           syncSidebarUI(); renderWorkspace(true); persistState();
-          showToast('Project loaded');
-        } catch { showToast('Invalid project file', true); }
+          showToast(t('toastLoaded'));
+        } catch { showToast(t('toastInvalidFile'), true); }
         e.target.value = '';
       };
       reader.readAsText(file);
@@ -1141,43 +1086,21 @@
       const ok = await askConfirm(t('confirmReset'));
       if (!ok) return;
       localStorage.removeItem(STORAGE_KEY);
+      const curLang = MicroShell.state.lang;
+      const curTheme = MicroShell.state.theme;
       state = createDefaultState();
+      state.uiLang = curLang;
+      state.uiTheme = curTheme;
+      MicroShell.setUiMode('basic');
+      MicroShell.setZoomMode('fit');
       syncSidebarUI(); renderWorkspace(true);
-      showToast('Reset to defaults');
+      showToast(t('toastResetDone'));
     });
 
-    // Zoom (Fit = full page Math.min(fitW, fitH); 100% button jumps directly to 100%)
-    $('#btnZoomOut').addEventListener('click', () => {
-      state.fitMode = false;
-      state.zoom = Math.max(0.28, +(state.zoom - 0.1).toFixed(2));
-      renderWorkspace(false);
-      persistState();
-    });
-    $('#btnZoomFit').addEventListener('click', () => {
-      state.fitMode = true;
-      renderWorkspace(true);
-      persistState();
-    });
-    $('#btnZoom100').addEventListener('click', () => {
-      state.fitMode = false;
-      state.zoom = 1;
-      renderWorkspace(false);
-      persistState();
-    });
-    $('#btnZoomIn').addEventListener('click', () => {
-      state.fitMode = false;
-      state.zoom = Math.min(1.6, +(state.zoom + 0.1).toFixed(2));
-      renderWorkspace(false);
-      persistState();
-    });
-    window.addEventListener('resize', () => {
-      if (state.fitMode) renderWorkspace(true);
-    });
-
-    // Unified Download Modal
+    // Unified 4-Format Download Modal
     $('#btnOpenDownload').addEventListener('click', () => {
       updateDownloadModalUI();
-      openModal('downloadModal');
+      MicroShell.openModal('downloadModal');
     });
 
     $('#btnDlPdf').addEventListener('click', async () => {
@@ -1230,39 +1153,64 @@
     });
 
     // Fonts Modal
-    $('#btnOpenFonts').addEventListener('click', () => { populateFontsModal(); openModal('fontsModal'); });
-    $('#btnOpenFontsFromDl').addEventListener('click', () => { populateFontsModal(); openModal('fontsModal'); });
-
-    // Confirm modal actions
-    $('#btnConfirmOk').addEventListener('click', () => resolveConfirm(true));
-    $('#btnConfirmCancel').addEventListener('click', () => resolveConfirm(false));
-    $('#btnConfirmClose').addEventListener('click', () => resolveConfirm(false));
-    $('#confirmModal').addEventListener('click', (e) => {
-      if (e.target === $('#confirmModal')) resolveConfirm(false);
-    });
-
-    // Standard modal closing
-    $$('[data-close]').forEach(btn => btn.addEventListener('click', () => closeModal(btn.dataset.close)));
-    $$('.modal-backdrop').forEach(bd => {
-      if (bd.id === 'confirmModal') return;
-      bd.addEventListener('click', (e) => { if (e.target === bd) bd.classList.remove('open'); });
-    });
-
-    // Escape key closes topmost open modal
-    window.addEventListener('keydown', (e) => {
-      if (e.key !== 'Escape') return;
-      if ($('#confirmModal').classList.contains('open')) { resolveConfirm(false); return; }
-      if ($('#fontsModal').classList.contains('open')) { closeModal('fontsModal'); return; }
-      if ($('#downloadModal').classList.contains('open')) { closeModal('downloadModal'); }
-    });
+    $('#btnOpenFonts').addEventListener('click', () => { populateFontsModal(); MicroShell.openModal('fontsModal'); });
+    $('#btnOpenFontsFromDl').addEventListener('click', () => { populateFontsModal(); MicroShell.openModal('fontsModal'); });
   }
 
-  // Boot
-  if (window.innerWidth <= 960) state.fitMode = true;
-  initEvents();
-  syncSidebarUI();
-  renderWorkspace(true);
-  if (document.fonts && document.fonts.ready) {
-    document.fonts.ready.then(() => renderWorkspace(false));
-  }
+  // Boot via MicroShell (UI v2.1)
+  window.addEventListener('DOMContentLoaded', () => {
+    // Migrate legacy theme/lang if user hasn't set global Micro Studio keys yet
+    try {
+      if (!localStorage.getItem('micro_studio_theme') && state.uiTheme) {
+        localStorage.setItem('micro_studio_theme', state.uiTheme);
+      }
+      if (!localStorage.getItem('micro_studio_lang') && state.uiLang) {
+        localStorage.setItem('micro_studio_lang', state.uiLang);
+      }
+    } catch {}
+
+    MicroShell.init({
+      i18n: MH.I18N,
+      getContentSize: () => {
+        const { w, h } = eng.getPageDims(state);
+        return { width: w * BASE_SCALE_PX, height: h * BASE_SCALE_PX };
+      },
+      onThemeChange: (theme) => {
+        state.uiTheme = theme;
+        persistState();
+      },
+      onLangChange: (lang) => {
+        state.uiLang = lang;
+        syncSidebarUI();
+        syncDiagnosticsUI();
+        updatePageInfoText(MicroShell.state.activePage, renderedPages.length || 1);
+        persistState();
+      },
+      onModeChange: (mode) => {
+        state.uiMode = mode;
+        persistState();
+      },
+      onZoomChange: (zoom) => {
+        applyZoomToSheets(zoom);
+      },
+      onActivePageChange: (idx, total) => {
+        state.activePageIndex = idx;
+        updatePageInfoText(idx, total);
+      },
+      onPreviewOpen: () => {
+        if (MicroShell.state.zoomMode === 'fit') {
+          MicroShell.recalcZoom(true);
+        }
+      }
+    });
+
+    MicroShell.setUiMode(state.uiMode === 'detail' ? 'detail' : 'basic');
+    initEvents();
+    syncSidebarUI();
+    renderWorkspace(true);
+
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(() => renderWorkspace(false));
+    }
+  });
 })();

@@ -94,12 +94,25 @@ MH.engine = (function () {
     return state.orientation === 'portrait' ? { w: base.w, h: base.h } : { w: base.h, h: base.w };
   }
 
+  // Compute centered horizontal span for a practice row (fixes right-side empty gap on square grids!)
+  function getRowSpan(x, width, sideCfg) {
+    if (isSquareGrid(sideCfg.gridType)) {
+      const cell = sideCfg.cellSize;
+      const cols = Math.max(1, Math.floor(width / cell));
+      const actualW = cols * cell;
+      const startX = x + (width - actualW) / 2;
+      return { startX, actualW, cols };
+    }
+    return { startX: x, actualW: width, cols: 0 };
+  }
+
   function getLayoutMetrics(state) {
     const { w: pageW, h: pageH } = getPageDims(state);
     const isLand = state.orientation === 'landscape';
     const marginX = 13;
-    const marginTop = isLand ? 8 : 11;
-    const marginBot = state.showFooter ? (isLand ? 8.5 : 11) : 8.5;
+    const marginTop = isLand ? 10 : 11.5;
+    const hasBottomStrip = Boolean(state.showFooter || state.showCalib);
+    const marginBot = hasBottomStrip ? (isLand ? 12.5 : 13.5) : 10;
     const contentW = pageW - marginX * 2;
     const colGap = 7;
     const leftW = state.layout === 'side' ? (contentW - colGap) * (state.splitRatio / 100) : contentW;
@@ -210,7 +223,7 @@ MH.engine = (function () {
     return report;
   }
 
-  // Strictly ordered layers: GridBack (dashed/slant guides) -> GridFront (solid borders/baselines) -> MemoLines -> Header -> Text -> Footer
+  // Strictly ordered layers: GridBack -> GridFront -> MemoLines -> Header -> Text -> Footer
   function createPageModel(w, h) {
     return {
       w, h,
@@ -263,22 +276,19 @@ MH.engine = (function () {
     }
     const alpha = state.traceOpacity / 100;
     if (state.traceStyle === 'outline' || state.traceStyle === 'dashed') {
-      // v1.4 seamless opaque 2-pass outline color
       return { mode: state.traceStyle, color: blendOnWhite('#1e293b', Math.min(0.85, alpha + 0.24)), opacity: 1 };
     }
-    // Faded Fill: solid opaque light gray (masks dashed lines cleanly like real printed workbooks)
     return { mode: 'faded', color: blendOnWhite('#0f172a', alpha), opacity: 1 };
   }
 
   function drawSquareRow(state, page, x, y, width, sideCfg, textStr, theme) {
     const cell = sideCfg.cellSize;
-    const cols = Math.max(1, Math.floor(width / cell));
-    const actualW = cols * cell;
+    const { startX, actualW, cols } = getRowSpan(x, width, sideCfg);
     const font = getFont(sideCfg.scriptId, sideCfg.fontId);
     const fontSize = cell * font.scale;
 
     for (let c = 0; c < cols; c++) {
-      const cx = x + c * cell;
+      const cx = startX + c * cell;
       if (sideCfg.gridType === 'sq-star') {
         addLine(page, 'GridBack', cx, y, cx + cell, y + cell, theme.sqDiag, 0.16, [0.8, 1.0]);
         addLine(page, 'GridBack', cx + cell, y, cx, y + cell, theme.sqDiag, 0.16, [0.8, 1.0]);
@@ -292,10 +302,10 @@ MH.engine = (function () {
     }
 
     for (let c = 1; c < cols; c++) {
-      const cx = x + c * cell;
+      const cx = startX + c * cell;
       addLine(page, 'GridFront', cx, y, cx, y + cell, theme.sqDiv, 0.24);
     }
-    addRect(page, 'GridFront', x, y, actualW, cell, theme.sqOuter, 0.30);
+    addRect(page, 'GridFront', startX, y, actualW, cell, theme.sqOuter, 0.30);
 
     if (textStr && textStr.length > 0) {
       const chars = Array.from(textStr);
@@ -317,7 +327,7 @@ MH.engine = (function () {
           const ch = chars[i];
           if (ch === ' ') continue;
           addText(page, 'Text', {
-            x: x + colIdx * cell + cell / 2,
+            x: startX + colIdx * cell + cell / 2,
             y: baselineY,
             text: ch,
             fontFamily: font.family,
@@ -472,19 +482,52 @@ MH.engine = (function () {
     return totalH;
   }
 
+  // Safe print margin footer (>= 8mm from paper bottom) + optional 30mm / 1 inch calibration ruler
   function drawFooter(state, page, pageW, pageH, marginX, pageNum, totalPages) {
-    if (!state.showFooter) return;
-    const y = pageH - 4.8;
-    addText(page, 'Footer', {
-      x: marginX, y, text: 'Micro Handwriting',
-      fontFamily: 'Inter', fontCss: "'Inter', sans-serif",
-      size: 2.7, weight: '400', align: 'start', mode: 'solid', color: '#94a3b8', opacity: 1
-    });
-    addText(page, 'Footer', {
-      x: pageW - marginX, y, text: `Page ${pageNum} / ${totalPages}`,
-      fontFamily: 'Inter', fontCss: "'Inter', sans-serif",
-      size: 2.7, weight: '400', align: 'end', mode: 'solid', color: '#94a3b8', opacity: 1
-    });
+    const showF = Boolean(state.showFooter);
+    const showC = Boolean(state.showCalib);
+    if (!showF && !showC) return;
+
+    const textY = pageH - 7.6;
+
+    if (showF) {
+      addText(page, 'Footer', {
+        x: marginX, y: textY, text: 'Micro Studio',
+        fontFamily: 'Inter', fontCss: "'Inter', sans-serif",
+        size: 2.6, weight: '600', align: 'start', mode: 'solid', color: '#94a3b8', opacity: 1
+      });
+      addText(page, 'Footer', {
+        x: pageW - marginX, y: textY, text: `Page ${pageNum} / ${totalPages}`,
+        fontFamily: 'Inter', fontCss: "'Inter', sans-serif",
+        size: 2.6, weight: '500', align: 'end', mode: 'solid', color: '#94a3b8', opacity: 1
+      });
+    }
+
+    if (showC) {
+      // Exact 30.00mm calibration bar centered in footer with 10mm, 20mm, 25.4mm (1"), and 30mm precision ticks
+      const barW = 30.0;
+      const barX = pageW / 2 - 28.5;
+      const barY = pageH - 8.4;
+      const strokeCol = '#64748b';
+      const inchCol = '#94a3b8';
+
+      addLine(page, 'Footer', barX, barY, barX + barW, barY, strokeCol, 0.26);
+      // 0mm & 30mm end ticks
+      addLine(page, 'Footer', barX, barY - 1.4, barX, barY + 1.0, strokeCol, 0.26);
+      addLine(page, 'Footer', barX + 30.0, barY - 1.4, barX + 30.0, barY + 1.0, strokeCol, 0.26);
+      // 10mm & 20mm ticks
+      addLine(page, 'Footer', barX + 10.0, barY - 1.0, barX + 10.0, barY + 0.5, inchCol, 0.20);
+      addLine(page, 'Footer', barX + 20.0, barY - 1.0, barX + 20.0, barY + 0.5, inchCol, 0.20);
+      // Exact 1 inch (25.4mm) tick extending slightly below
+      addLine(page, 'Footer', barX + 25.4, barY - 0.5, barX + 25.4, barY + 1.3, strokeCol, 0.22);
+
+      addText(page, 'Footer', {
+        x: barX + barW + 2.2, y: textY,
+        text: '30mm / 1" Scale Check · Print at 100%',
+        fontFamily: 'Inter', fontCss: "'Inter', sans-serif",
+        size: 2.35, weight: '500', align: 'start', mode: 'solid', color: '#94a3b8', opacity: 1
+      });
+    }
   }
 
   function collectActiveItems(state) {
@@ -515,7 +558,8 @@ MH.engine = (function () {
     if (state.layout === 'topbot') {
       const halfH = pageH / 2;
       const hHalf = (state.showHeader || state.showSubtitle) ? 11.4 : 0;
-      const usableHalf = halfH - 10.5 - hHalf;
+      const botReserve = (state.showFooter || state.showCalib) ? 14.5 : 11.5;
+      const usableHalf = halfH - botReserve - hHalf;
       const maxCell = state.topBotMode === 'bilingual'
         ? Math.max(state.sideA.cellSize, state.sideB.cellSize)
         : state.sideA.cellSize;
@@ -535,18 +579,19 @@ MH.engine = (function () {
       return slices.map((slice, pIdx) => {
         const page = createPageModel(pageW, pageH);
         const midY = pageH / 2;
-        addLine(page, 'GridBack', 6, midY, pageW - 6, midY, theme.divider, 0.25, [2, 2]);
+        addLine(page, 'GridBack', 8, midY, pageW - 8, midY, theme.divider, 0.25, [2, 2]);
         const renderHalf = (startY, sideCfg, key) => {
           const hh = drawHeader(state, page, marginX, startY, contentW, true, isLand, theme);
           let y = startY + hh;
+          const span = getRowSpan(marginX, contentW, sideCfg);
           slice.forEach(item => {
             drawPracticeRow(state, page, marginX, y, contentW, sideCfg, item[key], theme);
             y += sideCfg.cellSize;
-            if (state.memo !== 'off') { drawMemoLine(state, page, marginX, y, contentW, theme); y += memoH; }
+            if (state.memo !== 'off') { drawMemoLine(state, page, span.startX, y, span.actualW, theme); y += memoH; }
             y += gap;
           });
         };
-        renderHalf(6.5, state.sideA, 'a');
+        renderHalf(8.0, state.sideA, 'a');
         renderHalf(midY + 4.5, state.topBotMode === 'bilingual' ? state.sideB : state.sideA, state.topBotMode === 'bilingual' ? 'b' : 'a');
         drawFooter(state, page, pageW, pageH, marginX, pIdx + 1, slices.length);
         return page;
@@ -582,6 +627,9 @@ MH.engine = (function () {
         const totalRowsH = pageItems.length * blockHeight - gap;
         addLine(page, 'GridBack', dividerX, curY - 1, dividerX, curY + totalRowsH + 1, theme.divider, 0.24, [1.5, 1.5]);
 
+        const spanA = getRowSpan(marginX, leftW, state.sideA);
+        const spanB = getRowSpan(rightX, rightW, state.sideB);
+
         pageItems.forEach(item => {
           const rowH = Math.max(state.leftRole === 'practice' ? state.sideA.cellSize : state.sideB.cellSize, state.sideB.cellSize);
           const yA = curY + (rowH - state.sideA.cellSize) / 2;
@@ -596,25 +644,27 @@ MH.engine = (function () {
           drawPracticeRow(state, page, rightX, yB, rightW, state.sideB, item.b, theme);
 
           if (state.memo !== 'off') {
-            if (state.leftRole === 'practice') drawMemoLine(state, page, marginX, curY + rowH, leftW, theme);
-            drawMemoLine(state, page, rightX, curY + rowH, rightW, theme);
+            if (state.leftRole === 'practice') drawMemoLine(state, page, spanA.startX, curY + rowH, spanA.actualW, theme);
+            drawMemoLine(state, page, spanB.startX, curY + rowH, spanB.actualW, theme);
           }
           curY += rowH + memoH + gap;
         });
       } else if (state.layout === 'interleaved') {
+        const spanB = getRowSpan(marginX, contentW, state.sideB);
         pageItems.forEach(item => {
           drawPracticeRow(state, page, marginX, curY, contentW, state.sideA, item.a, theme);
           curY += state.sideA.cellSize + 2.2;
           drawPracticeRow(state, page, marginX, curY, contentW, state.sideB, item.b, theme);
           curY += state.sideB.cellSize;
-          if (state.memo !== 'off') { drawMemoLine(state, page, marginX, curY, contentW, theme); curY += memoH; }
+          if (state.memo !== 'off') { drawMemoLine(state, page, spanB.startX, curY, spanB.actualW, theme); curY += memoH; }
           curY += gap + 1.5;
         });
       } else {
+        const spanA = getRowSpan(marginX, contentW, state.sideA);
         pageItems.forEach(item => {
           drawPracticeRow(state, page, marginX, curY, contentW, state.sideA, item.a, theme);
           curY += state.sideA.cellSize;
-          if (state.memo !== 'off') { drawMemoLine(state, page, marginX, curY, contentW, theme); curY += memoH; }
+          if (state.memo !== 'off') { drawMemoLine(state, page, spanA.startX, curY, spanA.actualW, theme); curY += memoH; }
           curY += gap;
         });
       }
@@ -630,6 +680,7 @@ MH.engine = (function () {
     getLineTheme,
     isDualScriptMode,
     isSquareGrid,
+    getRowSpan,
     escapeXml,
     hexToRgb,
     getLines,
