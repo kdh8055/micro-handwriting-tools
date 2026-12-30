@@ -845,11 +845,15 @@
       ? t('dlScopeMulti', { n: pc, cur: state.activePageIndex + 1 })
       : t('dlScopeSingle');
 
-    $('#badgePdfAll').textContent = t('badgeAllPages');
-    const badgeTxt = isMulti ? t('badgeZipFiles', { n: pc }) : t('badgeOneFile');
-    ['#badgeJpgZip', '#badgeSvgZip', '#badgeSvgOutZip'].forEach(sel => {
+    $('#badgePdfAll').textContent = isMulti ? t('badgeAllPages') : 'Vector 1:1';
+    const zipTxt = t('badgeZipFiles', { n: pc });
+    [
+      ['#badgeJpgZip', '300 DPI'],
+      ['#badgeSvgZip', '1:1 Vector'],
+      ['#badgeSvgOutZip', '100% Vector']
+    ].forEach(([sel, singleTxt]) => {
       const el = $(sel);
-      el.textContent = badgeTxt;
+      el.textContent = isMulti ? zipTxt : singleTxt;
       el.classList.toggle('zip', isMulti);
     });
 
