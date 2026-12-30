@@ -78,12 +78,13 @@ MH.exporter = (function () {
       if (/[\uAC00-\uD7AF\u3130-\u318F]/.test(text)) return { family: 'Noto Sans KR', subset: 'latin' };
       if (/[\u3040-\u30FF]/.test(text)) return { family: 'Noto Sans JP', subset: 'latin' };
       if (/[\u4E00-\u9FFF]/.test(text)) return { family: 'Noto Sans SC', subset: 'latin' };
+      if (/[\u0100-\u024F\u0152\u0153\u0370-\u03FF\u0400-\u04FF]/.test(text)) return { family: 'Noto Sans', subset: 'euro' };
       return { family: 'Inter', subset: tx.weight === '700' ? 'latin700' : 'latin400' };
     }
     if (tx.fontFamily === 'Noto Sans' || tx.fontFamily === 'Noto Serif') {
-      if (/[\u0400-\u04FF]/.test(text)) return { family: tx.fontFamily, subset: 'cyrillic' };
-      if (/[\u0370-\u03FF]/.test(text)) return { family: tx.fontFamily, subset: 'greek' };
-      if (/[\u0100-\u024F\u0152\u0153]/.test(text)) return { family: tx.fontFamily, subset: 'latin-ext' };
+      if (/[\u0100-\u024F\u0152\u0153\u0370-\u03FF\u0400-\u04FF]/.test(text)) {
+        return { family: tx.fontFamily, subset: 'euro' };
+      }
       return { family: tx.fontFamily, subset: 'latin' };
     }
     return { family: tx.fontFamily, subset: 'latin' };
@@ -97,7 +98,7 @@ MH.exporter = (function () {
     let lastErr = null;
     for (const url of candidates) {
       try {
-        const res = await fetch(url);
+        const res = await fetch(url, { mode: 'cors' });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const buf = await res.arrayBuffer();
         const parsed = window.opentype.parse(buf);
@@ -105,6 +106,7 @@ MH.exporter = (function () {
         return parsed;
       } catch (err) {
         lastErr = err;
+        console.warn(`[OutlineSVG] Font source failed (${family}/${subset}):`, url, err);
       }
     }
     throw lastErr || new Error(`Failed to fetch ${family}`);

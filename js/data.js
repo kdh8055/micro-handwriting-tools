@@ -682,84 +682,155 @@ MH.CORE_VOCAB = {
 MH.FONT_META = {
   'Edu NSW ACT Foundation': {
     page: 'https://fonts.google.com/specimen/Edu+NSW+ACT+Foundation',
-    urls: { latin: ['https://cdn.jsdelivr.net/fontsource/fonts/edu-nsw-act-foundation@latest/latin-400-normal.woff'] },
+    urls: {
+      latin: [
+        'https://cdn.jsdelivr.net/npm/@fontsource/edu-nsw-act-foundation@5.1.1/files/edu-nsw-act-foundation-latin-400-normal.woff',
+        'https://unpkg.com/@fontsource/edu-nsw-act-foundation@5.1.1/files/edu-nsw-act-foundation-latin-400-normal.woff'
+      ]
+    },
     allow: 'latin'
   },
   'Playwrite US Trad': {
     page: 'https://fonts.google.com/specimen/Playwrite+US+Trad',
-    urls: { latin: ['https://cdn.jsdelivr.net/fontsource/fonts/playwrite-us-trad@latest/latin-400-normal.woff'] },
+    urls: {
+      latin: [
+        'https://cdn.jsdelivr.net/npm/@fontsource/playwrite-us-trad@5.1.1/files/playwrite-us-trad-latin-400-normal.woff',
+        'https://unpkg.com/@fontsource/playwrite-us-trad@5.1.1/files/playwrite-us-trad-latin-400-normal.woff'
+      ]
+    },
     allow: 'latin'
   },
   'Dancing Script': {
     page: 'https://fonts.google.com/specimen/Dancing+Script',
-    urls: { latin: ['https://cdn.jsdelivr.net/fontsource/fonts/dancing-script@latest/latin-400-normal.woff'] },
+    urls: {
+      latin: [
+        'https://cdn.jsdelivr.net/npm/@fontsource/dancing-script@5.1.1/files/dancing-script-latin-400-normal.woff',
+        'https://unpkg.com/@fontsource/dancing-script@5.1.1/files/dancing-script-latin-400-normal.woff'
+      ]
+    },
     allow: 'latin'
   },
   'Noto Sans': {
     page: 'https://fonts.google.com/specimen/Noto+Sans',
     urls: {
-      latin: ['https://cdn.jsdelivr.net/fontsource/fonts/noto-sans@latest/latin-400-normal.woff'],
-      cyrillic: ['https://cdn.jsdelivr.net/fontsource/fonts/noto-sans@latest/cyrillic-400-normal.woff'],
-      greek: ['https://cdn.jsdelivr.net/fontsource/fonts/noto-sans@latest/greek-400-normal.woff'],
-      'latin-ext': ['https://cdn.jsdelivr.net/fontsource/fonts/noto-sans@latest/latin-ext-400-normal.woff']
+      latin: [
+        'https://cdn.jsdelivr.net/npm/@fontsource/noto-sans@5.1.1/files/noto-sans-latin-400-normal.woff',
+        'https://unpkg.com/@fontsource/noto-sans@5.1.1/files/noto-sans-latin-400-normal.woff',
+        'https://cdn.jsdelivr.net/gh/googlefonts/noto-fonts@main/hinted/ttf/NotoSans/NotoSans-Regular.ttf'
+      ],
+      euro: [
+        'https://cdn.jsdelivr.net/gh/googlefonts/noto-fonts@main/hinted/ttf/NotoSans/NotoSans-Regular.ttf',
+        'https://raw.githubusercontent.com/googlefonts/noto-fonts/main/hinted/ttf/NotoSans/NotoSans-Regular.ttf'
+      ]
     },
     allow: 'euro'
   },
   'Noto Serif': {
     page: 'https://fonts.google.com/specimen/Noto+Serif',
     urls: {
-      latin: ['https://cdn.jsdelivr.net/fontsource/fonts/noto-serif@latest/latin-400-normal.woff'],
-      cyrillic: ['https://cdn.jsdelivr.net/fontsource/fonts/noto-serif@latest/cyrillic-400-normal.woff'],
-      greek: ['https://cdn.jsdelivr.net/fontsource/fonts/noto-serif@latest/greek-400-normal.woff'],
-      'latin-ext': ['https://cdn.jsdelivr.net/fontsource/fonts/noto-serif@latest/latin-ext-400-normal.woff']
+      latin: [
+        'https://cdn.jsdelivr.net/npm/@fontsource/noto-serif@5.1.1/files/noto-serif-latin-400-normal.woff',
+        'https://unpkg.com/@fontsource/noto-serif@5.1.1/files/noto-serif-latin-400-normal.woff',
+        'https://cdn.jsdelivr.net/gh/googlefonts/noto-fonts@main/hinted/ttf/NotoSerif/NotoSerif-Regular.ttf'
+      ],
+      euro: [
+        'https://cdn.jsdelivr.net/gh/googlefonts/noto-fonts@main/hinted/ttf/NotoSerif/NotoSerif-Regular.ttf',
+        'https://raw.githubusercontent.com/googlefonts/noto-fonts/main/hinted/ttf/NotoSerif/NotoSerif-Regular.ttf'
+      ]
     },
     allow: 'euro'
   },
   'Noto Sans KR': {
     page: 'https://fonts.google.com/specimen/Noto+Sans+KR',
-    urls: { latin: ['https://cdn.jsdelivr.net/gh/notofonts/noto-cjk@main/Sans/SubsetOTF/KR/NotoSansKR-Regular.otf'] },
+    urls: {
+      latin: [
+        'https://cdn.jsdelivr.net/gh/notofonts/noto-cjk@main/Sans/SubsetOTF/KR/NotoSansKR-Regular.otf',
+        'https://raw.githubusercontent.com/notofonts/noto-cjk/main/Sans/SubsetOTF/KR/NotoSansKR-Regular.otf'
+      ]
+    },
     allow: 'kr'
   },
   'Gowun Batang': {
     page: 'https://fonts.google.com/specimen/Gowun+Batang',
-    urls: { latin: ['https://cdn.jsdelivr.net/gh/google/fonts@main/ofl/gowunbatang/GowunBatang-Regular.ttf'] },
+    urls: {
+      latin: [
+        'https://cdn.jsdelivr.net/gh/google/fonts@main/ofl/gowunbatang/GowunBatang-Regular.ttf',
+        'https://raw.githubusercontent.com/google/fonts/main/ofl/gowunbatang/GowunBatang-Regular.ttf'
+      ]
+    },
     allow: 'kr'
   },
   'Noto Serif KR': {
     page: 'https://fonts.google.com/specimen/Noto+Serif+KR',
-    urls: { latin: ['https://cdn.jsdelivr.net/gh/notofonts/noto-cjk@main/Serif/SubsetOTF/KR/NotoSerifKR-Regular.otf'] },
+    urls: {
+      latin: [
+        'https://cdn.jsdelivr.net/gh/notofonts/noto-cjk@main/Serif/SubsetOTF/KR/NotoSerifKR-Regular.otf',
+        'https://raw.githubusercontent.com/notofonts/noto-cjk/main/Serif/SubsetOTF/KR/NotoSerifKR-Regular.otf'
+      ]
+    },
     allow: 'kr'
   },
   'Klee One': {
     page: 'https://fonts.google.com/specimen/Klee+One',
-    urls: { latin: ['https://cdn.jsdelivr.net/gh/google/fonts@main/ofl/kleeone/KleeOne-Regular.ttf'] },
+    urls: {
+      latin: [
+        'https://cdn.jsdelivr.net/gh/google/fonts@main/ofl/kleeone/KleeOne-Regular.ttf',
+        'https://raw.githubusercontent.com/google/fonts/main/ofl/kleeone/KleeOne-Regular.ttf'
+      ]
+    },
     allow: 'jp'
   },
   'Noto Sans JP': {
     page: 'https://fonts.google.com/specimen/Noto+Sans+JP',
-    urls: { latin: ['https://cdn.jsdelivr.net/gh/notofonts/noto-cjk@main/Sans/SubsetOTF/JP/NotoSansJP-Regular.otf'] },
+    urls: {
+      latin: [
+        'https://cdn.jsdelivr.net/gh/notofonts/noto-cjk@main/Sans/SubsetOTF/JP/NotoSansJP-Regular.otf',
+        'https://raw.githubusercontent.com/notofonts/noto-cjk/main/Sans/SubsetOTF/JP/NotoSansJP-Regular.otf'
+      ]
+    },
     allow: 'jp'
   },
   'Noto Serif JP': {
     page: 'https://fonts.google.com/specimen/Noto+Serif+JP',
-    urls: { latin: ['https://cdn.jsdelivr.net/gh/notofonts/noto-cjk@main/Serif/SubsetOTF/JP/NotoSerifJP-Regular.otf'] },
+    urls: {
+      latin: [
+        'https://cdn.jsdelivr.net/gh/notofonts/noto-cjk@main/Serif/SubsetOTF/JP/NotoSerifJP-Regular.otf',
+        'https://raw.githubusercontent.com/notofonts/noto-cjk/main/Serif/SubsetOTF/JP/NotoSerifJP-Regular.otf'
+      ]
+    },
     allow: 'jp'
   },
   'Noto Sans SC': {
     page: 'https://fonts.google.com/specimen/Noto+Sans+SC',
-    urls: { latin: ['https://cdn.jsdelivr.net/gh/notofonts/noto-cjk@main/Sans/SubsetOTF/SC/NotoSansSC-Regular.otf'] },
+    urls: {
+      latin: [
+        'https://cdn.jsdelivr.net/gh/notofonts/noto-cjk@main/Sans/SubsetOTF/SC/NotoSansSC-Regular.otf',
+        'https://raw.githubusercontent.com/notofonts/noto-cjk/main/Sans/SubsetOTF/SC/NotoSansSC-Regular.otf'
+      ]
+    },
     allow: 'cn'
   },
   'Noto Serif SC': {
     page: 'https://fonts.google.com/specimen/Noto+Serif+SC',
-    urls: { latin: ['https://cdn.jsdelivr.net/gh/notofonts/noto-cjk@main/Serif/SubsetOTF/SC/NotoSerifSC-Regular.otf'] },
+    urls: {
+      latin: [
+        'https://cdn.jsdelivr.net/gh/notofonts/noto-cjk@main/Serif/SubsetOTF/SC/NotoSerifSC-Regular.otf',
+        'https://raw.githubusercontent.com/notofonts/noto-cjk/main/Serif/SubsetOTF/SC/NotoSerifSC-Regular.otf'
+      ]
+    },
     allow: 'cn'
   },
   'Inter': {
     page: 'https://fonts.google.com/specimen/Inter',
     urls: {
-      latin400: ['https://cdn.jsdelivr.net/fontsource/fonts/inter@latest/latin-400-normal.woff'],
-      latin700: ['https://cdn.jsdelivr.net/fontsource/fonts/inter@latest/latin-700-normal.woff']
+      latin400: [
+        'https://cdn.jsdelivr.net/npm/@fontsource/inter@5.1.1/files/inter-latin-400-normal.woff',
+        'https://unpkg.com/@fontsource/inter@5.1.1/files/inter-latin-400-normal.woff'
+      ],
+      latin700: [
+        'https://cdn.jsdelivr.net/npm/@fontsource/inter@5.1.1/files/inter-latin-700-normal.woff',
+        'https://unpkg.com/@fontsource/inter@5.1.1/files/inter-latin-700-normal.woff'
+      ]
     },
     allow: 'latin'
   }
