@@ -866,11 +866,18 @@
   function populateFontsModal() {
     const used = exp.getUsedFontFamilies(renderedPages);
     const rowHtml = (fam) => {
-      const meta = MH.FONT_META[fam] || { page: 'https://fonts.google.com/' };
-      return `<div class="font-item"><span>${eng.escapeXml(fam)}</span><a href="${meta.page}" target="_blank" rel="noopener">Google Fonts ↗</a></div>`;
+      const meta = MH.FONT_META[fam] || { page: 'https://fonts.google.com/', css: 'inherit', sample: 'Aa Bb Cc · 123' };
+      return `<div class="font-item">
+        <div class="font-item-info">
+          <span class="font-item-name">${eng.escapeXml(fam)}</span>
+          <span class="font-item-sample" style="font-family:${meta.css || 'inherit'};">${eng.escapeXml(meta.sample || fam)}</span>
+        </div>
+        <a href="${meta.page}" target="_blank" rel="noopener noreferrer" class="btn">Google Fonts ↗</a>
+      </div>`;
     };
+    const rest = Object.keys(MH.FONT_META).filter(k => !used.includes(k));
     $('#fontsUsedList').innerHTML = used.length ? used.map(rowHtml).join('') : `<div class="hint">—</div>`;
-    $('#fontsAllList').innerHTML = Object.keys(MH.FONT_META).map(rowHtml).join('');
+    $('#fontsAllList').innerHTML = rest.map(rowHtml).join('');
   }
 
   function bindSeg(selector, onChange) {

@@ -180,7 +180,7 @@ MH.I18N = {
     svgOutlineBtn: 'Download Outline SVG',
     svgOutlineZipBtn: 'Download Outline SVG (ZIP)',
     btnGetFonts: 'Get Used Free Fonts',
-    fontsModalTitle: 'Get Free Google Fonts',
+    fontsModalTitle: 'Get Used Free Google Fonts',
     fontsModalHint: 'Download and install any font below on your computer to edit SVG files identically in Illustrator or Figma.',
     fontsUsedLabel: 'Used in Current Sheet',
     fontsAllLabel: 'All Built-in Free Fonts',
@@ -329,7 +329,7 @@ MH.I18N = {
     svgOutlineBtn: 'Download Outline SVG',
     svgOutlineZipBtn: 'Download Outline SVG (ZIP)',
     btnGetFonts: '사용된 무료 폰트 받기',
-    fontsModalTitle: '무료 Google Fonts 받기',
+    fontsModalTitle: '사용된 무료 Google Fonts 받기',
     fontsModalHint: '아래 링크에서 폰트를 받아 PC에 설치하면 일러스트레이터 등에서 동일한 모습으로 편집할 수 있습니다.',
     fontsUsedLabel: '현재 시트에 사용된 폰트',
     fontsAllLabel: '내장 전체 무료 폰트',
@@ -478,7 +478,7 @@ MH.I18N = {
     svgOutlineBtn: 'Download Outline SVG',
     svgOutlineZipBtn: 'Download Outline SVG (ZIP)',
     btnGetFonts: '使用中の無料フォント',
-    fontsModalTitle: '無料 Google Fonts 入手',
+    fontsModalTitle: '使用中の無料 Google Fonts',
     fontsModalHint: '以下のリンクからフォントをインストールすると、Illustrator等でそのまま編集できます。',
     fontsUsedLabel: '現在のシートで使用中',
     fontsAllLabel: '内蔵無料フォント一覧',
@@ -627,7 +627,7 @@ MH.I18N = {
     svgOutlineBtn: 'Download Outline SVG',
     svgOutlineZipBtn: 'Download Outline SVG (ZIP)',
     btnGetFonts: '获取所用免费字体',
-    fontsModalTitle: '获取免费 Google Fonts',
+    fontsModalTitle: '获取所用免费 Google Fonts',
     fontsModalHint: '下载安装下列字体后，即可在 Illustrator 等软件中保持一致编辑。',
     fontsUsedLabel: '当前练字纸已用字体',
     fontsAllLabel: '全部内置免费字体',
@@ -682,6 +682,8 @@ MH.CORE_VOCAB = {
 MH.FONT_META = {
   'Edu NSW ACT Foundation': {
     page: 'https://fonts.google.com/specimen/Edu+NSW+ACT+Foundation',
+    css: "'Edu NSW ACT Foundation', sans-serif",
+    sample: 'Aa Bb Cc · Apple Water 123',
     urls: {
       latin: [
         'https://cdn.jsdelivr.net/npm/@fontsource/edu-nsw-act-foundation@5.1.1/files/edu-nsw-act-foundation-latin-400-normal.woff',
@@ -692,6 +694,8 @@ MH.FONT_META = {
   },
   'Playwrite US Trad': {
     page: 'https://fonts.google.com/specimen/Playwrite+US+Trad',
+    css: "'Playwrite US Trad', cursive",
+    sample: 'Hello · Always · Morning',
     urls: {
       latin: [
         'https://cdn.jsdelivr.net/npm/@fontsource/playwrite-us-trad@5.1.1/files/playwrite-us-trad-latin-400-normal.woff',
@@ -702,6 +706,8 @@ MH.FONT_META = {
   },
   'Dancing Script': {
     page: 'https://fonts.google.com/specimen/Dancing+Script',
+    css: "'Dancing Script', cursive",
+    sample: 'Hello · Always · Morning',
     urls: {
       latin: [
         'https://cdn.jsdelivr.net/npm/@fontsource/dancing-script@5.1.1/files/dancing-script-latin-400-normal.woff',
@@ -712,6 +718,8 @@ MH.FONT_META = {
   },
   'Noto Sans': {
     page: 'https://fonts.google.com/specimen/Noto+Sans',
+    css: "'Noto Sans', sans-serif",
+    sample: 'Aa Bb · Café · Привет · αβγ',
     urls: {
       latin: [
         'https://cdn.jsdelivr.net/npm/@fontsource/noto-sans@5.1.1/files/noto-sans-latin-400-normal.woff',
@@ -727,6 +735,8 @@ MH.FONT_META = {
   },
   'Noto Serif': {
     page: 'https://fonts.google.com/specimen/Noto+Serif',
+    css: "'Noto Serif', serif",
+    sample: 'Aa Bb · Café · Привет · αβγ',
     urls: {
       latin: [
         'https://cdn.jsdelivr.net/npm/@fontsource/noto-serif@5.1.1/files/noto-serif-latin-400-normal.woff',
@@ -742,6 +752,8 @@ MH.FONT_META = {
   },
   'Noto Sans KR': {
     page: 'https://fonts.google.com/specimen/Noto+Sans+KR',
+    css: "'Noto Sans KR', sans-serif",
+    sample: '가나다라 · 사과 · 안녕하세요',
     urls: {
       latin: [
         'https://cdn.jsdelivr.net/gh/notofonts/noto-cjk@main/Sans/SubsetOTF/KR/NotoSansKR-Regular.otf',
@@ -752,6 +764,8 @@ MH.FONT_META = {
   },
   'Gowun Batang': {
     page: 'https://fonts.google.com/specimen/Gowun+Batang',
+    css: "'Gowun Batang', serif",
+    sample: '가나다라 · 사과 · 안녕하세요',
     urls: {
       latin: [
         'https://cdn.jsdelivr.net/gh/google/fonts@main/ofl/gowunbatang/GowunBatang-Regular.ttf',
@@ -762,6 +776,8 @@ MH.FONT_META = {
   },
   'Noto Serif KR': {
     page: 'https://fonts.google.com/specimen/Noto+Serif+KR',
+    css: "'Noto Serif KR', serif",
+    sample: '가나다라 · 사과 · 안녕하세요',
     urls: {
       latin: [
         'https://cdn.jsdelivr.net/gh/notofonts/noto-cjk@main/Serif/SubsetOTF/KR/NotoSerifKR-Regular.otf',
@@ -772,6 +788,8 @@ MH.FONT_META = {
   },
   'Klee One': {
     page: 'https://fonts.google.com/specimen/Klee+One',
+    css: "'Klee One', cursive",
+    sample: 'あいうえお · りんご · こんにちは',
     urls: {
       latin: [
         'https://cdn.jsdelivr.net/gh/google/fonts@main/ofl/kleeone/KleeOne-Regular.ttf',
@@ -782,6 +800,8 @@ MH.FONT_META = {
   },
   'Noto Sans JP': {
     page: 'https://fonts.google.com/specimen/Noto+Sans+JP',
+    css: "'Noto Sans JP', sans-serif",
+    sample: 'あいうえお · りんご · こんにちは',
     urls: {
       latin: [
         'https://cdn.jsdelivr.net/gh/notofonts/noto-cjk@main/Sans/SubsetOTF/JP/NotoSansJP-Regular.otf',
@@ -792,6 +812,8 @@ MH.FONT_META = {
   },
   'Noto Serif JP': {
     page: 'https://fonts.google.com/specimen/Noto+Serif+JP',
+    css: "'Noto Serif JP', serif",
+    sample: 'あいうえお · りんご · こんにちは',
     urls: {
       latin: [
         'https://cdn.jsdelivr.net/gh/notofonts/noto-cjk@main/Serif/SubsetOTF/JP/NotoSerifJP-Regular.otf',
@@ -802,6 +824,8 @@ MH.FONT_META = {
   },
   'Noto Sans SC': {
     page: 'https://fonts.google.com/specimen/Noto+Sans+SC',
+    css: "'Noto Sans SC', sans-serif",
+    sample: '你好 · 苹果 · 朋友 · 早上好',
     urls: {
       latin: [
         'https://cdn.jsdelivr.net/gh/notofonts/noto-cjk@main/Sans/SubsetOTF/SC/NotoSansSC-Regular.otf',
@@ -812,6 +836,8 @@ MH.FONT_META = {
   },
   'Noto Serif SC': {
     page: 'https://fonts.google.com/specimen/Noto+Serif+SC',
+    css: "'Noto Serif SC', serif",
+    sample: '你好 · 苹果 · 朋友 · 早上好',
     urls: {
       latin: [
         'https://cdn.jsdelivr.net/gh/notofonts/noto-cjk@main/Serif/SubsetOTF/SC/NotoSerifSC-Regular.otf',
@@ -822,6 +848,8 @@ MH.FONT_META = {
   },
   'Inter': {
     page: 'https://fonts.google.com/specimen/Inter',
+    css: "'Inter', sans-serif",
+    sample: 'Header & Scale Bar · 30mm / 1"',
     urls: {
       latin400: [
         'https://cdn.jsdelivr.net/npm/@fontsource/inter@5.1.1/files/inter-latin-400-normal.woff',
